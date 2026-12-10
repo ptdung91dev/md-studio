@@ -1,0 +1,235 @@
+{
+  "name": "md-studio",
+  "displayName": "MD Studio",
+  "description": "Markdown & Mermaid viewer, split studio editor, TOC scroll-spy, and offline PDF exporter.",
+  "version": "1.0.0",
+  "publisher": "ptdung-local",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization",
+    "Formatters"
+  ],
+  "keywords": [
+    "markdown",
+    "mermaid",
+    "pdf",
+    "preview",
+    "studio"
+  ],
+  "activationEvents": [
+    "onCommand:mdStudio.openFile",
+    "onCommand:mdStudio.openFolder",
+    "onCommand:mdStudio.exportPdf",
+    "onCommand:mdStudio.exportHtml",
+    "onCustomEditor:mdStudio.editor"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "mdStudio.editor",
+        "displayName": "MD Studio",
+        "selector": [
+          {
+            "filenamePattern": "*.{md,markdown}"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "mdStudio.openFile",
+        "title": "MD Studio: Open Preview & Editor Studio",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "mdStudio.openFolder",
+        "title": "MD Studio: Open Folder in Studio",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "mdStudio.exportPdf",
+        "title": "MD Studio: Export Markdown to PDF",
+        "icon": "$(file-pdf)"
+      },
+      {
+        "command": "mdStudio.exportHtml",
+        "title": "MD Studio: Export Print-Ready HTML",
+        "icon": "$(file-code)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "command": "mdStudio.openFile",
+          "group": "navigation@1"
+        },
+        {
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "command": "mdStudio.exportPdf",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "command": "mdStudio.openFile",
+          "group": "1_modification"
+        },
+        {
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "command": "mdStudio.exportPdf",
+          "group": "1_modification"
+        }
+      ],
+      "explorer/context": [
+        {
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "command": "mdStudio.openFile",
+          "group": "2_workspace"
+        },
+        {
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "command": "mdStudio.exportPdf",
+          "group": "2_workspace"
+        },
+        {
+          "when": "explorerResourceIsFolder",
+          "command": "mdStudio.openFolder",
+          "group": "2_workspace"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "MD Studio",
+      "properties": {
+        "mdStudio.defaultLanguage": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "ja",
+            "vi"
+          ],
+          "default": "auto",
+          "description": "Default UI language for MD Studio (auto, en, ja, or vi)."
+        },
+        "mdStudio.pdfTheme": {
+          "type": "string",
+          "enum": [
+            "light",
+            "dark"
+          ],
+          "default": "light",
+          "description": "Theme used when exporting Markdown to PDF (light is best for printing; dark matches Studio dark canvas)."
+        },
+        "mdStudio.pdfFormat": {
+          "type": "string",
+          "enum": [
+            "A4",
+            "Letter",
+            "Legal"
+          ],
+          "default": "A4",
+          "description": "Paper format for exported PDF."
+        },
+        "mdStudio.pdfMarginMm": {
+          "type": "number",
+          "default": 14,
+          "minimum": 0,
+          "maximum": 40,
+          "description": "Page margin (mm) for exported PDF."
+        },
+        "mdStudio.pdfIncludeToc": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include a clickable Table of Contents with page numbers on the first page of exported PDFs."
+        },
+        "mdStudio.pdfShowHeader": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show page header on exported PDFs."
+        },
+        "mdStudio.pdfHeaderLeft": {
+          "type": "string",
+          "default": "{title}",
+          "description": "Left header text for exported PDFs (supports {title}, {filename}, {date})."
+        },
+        "mdStudio.pdfHeaderRight": {
+          "type": "string",
+          "default": "MD Studio",
+          "description": "Right header text for exported PDFs (supports {title}, {filename}, {date})."
+        },
+        "mdStudio.pdfShowFooter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show page footer on exported PDFs."
+        },
+        "mdStudio.pdfFooterLeft": {
+          "type": "string",
+          "default": "",
+          "description": "Left footer text for exported PDFs (supports {title}, {filename}, {date})."
+        },
+        "mdStudio.pdfFooterRight": {
+          "type": "string",
+          "default": "",
+          "description": "Right footer text for exported PDFs (supports {title}, {filename}, {date})."
+        },
+        "mdStudio.pdfShowPageNumber": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show page numbers on exported PDFs."
+        },
+        "mdStudio.pdfPageNumberPosition": {
+          "type": "string",
+          "enum": [
+            "footer-right",
+            "footer-center",
+            "footer-left",
+            "header-right",
+            "header-left"
+          ],
+          "default": "footer-right",
+          "description": "Position of page numbers in PDF header or footer."
+        },
+        "mdStudio.pdfPageNumberFormat": {
+          "type": "string",
+          "default": "{page} / {total}",
+          "description": "Page number format (supports {page} and {total})."
+        },
+        "mdStudio.openPdfAfterExport": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically open the generated PDF file after export."
+        },
+        "mdStudio.browserExecutablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional custom path to Microsoft Edge or Google Chrome executable for PDF export."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "package": "npm run build && vsce package --allow-missing-repository",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.2",
+    "esbuild": "^0.24.2",
+    "marked": "^12.0.2",
+    "mermaid": "^11.4.1",
+    "typescript": "^5.7.2"
+  }
+}

@@ -633,6 +633,8 @@ ${studioCss}
               slot.innerHTML = res.svg;
               fitDiagramSvg(slot.querySelector('svg'));
             } catch (err) {
+              var strayMmd = document.getElementById('dprint_mmd_svg_' + i);
+              if (strayMmd) strayMmd.remove();
               slot.innerHTML = '<pre><code>' + escapeHtml(item.code) + '</code></pre>';
             }
           }

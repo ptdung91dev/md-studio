@@ -10,9 +10,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const require = createRequire(import.meta.url);
 
-// 1. Syntax check webview JS
+// 1. Syntax check webview JS & verify command icon assets
 execFileSync(process.execPath, ['--check', path.join(root, 'media', 'studio.js')], { stdio: 'inherit' });
-console.log('[test] media/studio.js syntax check passed');
+const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+for (const cmd of pkgJson.contributes?.commands || []) {
+  if (cmd.icon && typeof cmd.icon === 'object') {
+    assert.ok(fs.existsSync(path.join(root, cmd.icon.light)), `Missing light icon: ${cmd.icon.light}`);
+    assert.ok(fs.existsSync(path.join(root, cmd.icon.dark)), `Missing dark icon: ${cmd.icon.dark}`);
+  }
+}
+console.log('[test] media/studio.js syntax & package.json icon checks passed');
 
 // 2. Verify compiled modules & path normalization utilities
 const outPdfExporter = path.join(root, 'out', 'pdfExporter.js');
@@ -20,22 +27,61 @@ const outPrintHtml = path.join(root, 'out', 'printHtml.js');
 const outPathUtils = path.join(root, 'out', 'pathUtils.js');
 const outPdfTocParser = path.join(root, 'out', 'pdfTocParser.js');
 const outHostI18n = path.join(root, 'out', 'hostI18n.js');
+const outMarkdownScanner = path.join(root, 'out', 'markdownScanner.js');
 assert.ok(fs.existsSync(outPdfExporter), 'Missing out/pdfExporter.js');
 assert.ok(fs.existsSync(outPrintHtml), 'Missing out/printHtml.js');
 assert.ok(fs.existsSync(outPathUtils), 'Missing out/pathUtils.js');
 assert.ok(fs.existsSync(outPdfTocParser), 'Missing out/pdfTocParser.js');
 assert.ok(fs.existsSync(outHostI18n), 'Missing out/hostI18n.js');
+assert.ok(fs.existsSync(outMarkdownScanner), 'Missing out/markdownScanner.js');
 const { exportMarkdownToPdf, findBrowserExecutable, buildHeaderFooterTemplates } = require(outPdfExporter);
 const { buildPrintHtml } = require(outPrintHtml);
 const { isSameFsPath, normalizeFsPath } = require(outPathUtils);
 const { extractDestinationPageMap } = require(outPdfTocParser);
 const { getHostStrings, resolveActiveLang } = require(outHostI18n);
+const { scanMarkdownDir, resolveFolderScanMode, isPathInsideDir } = require(outMarkdownScanner);
 
 assert.equal(resolveActiveLang('vi-VN', 'auto'), 'vi');
 assert.equal(resolveActiveLang('ja-JP', 'auto'), 'ja');
 assert.equal(resolveActiveLang('en-US', 'vi'), 'vi');
 assert.ok(getHostStrings('vi').pdfExported('a.pdf').includes('Đã xuất PDF'));
 console.log('[test] hostI18n (en/ja/vi) checks passed');
+
+// 2a. markdownScanner unit checks (current folder vs flat all)
+assert.equal(resolveFolderScanMode('current', undefined), 'current');
+assert.equal(resolveFolderScanMode('flat', 'current'), 'current');
+assert.equal(resolveFolderScanMode(undefined, undefined), 'flat');
+const scanTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'md-studio-scan-'));
+try {
+  fs.writeFileSync(path.join(scanTmpDir, 'README.md'), '# Root', 'utf8');
+  fs.writeFileSync(path.join(scanTmpDir, 'notes.markdown'), '# Notes', 'utf8');
+  fs.writeFileSync(path.join(scanTmpDir, 'ignore.txt'), 'not md', 'utf8');
+  fs.mkdirSync(path.join(scanTmpDir, 'docs', 'deep'), { recursive: true });
+  fs.writeFileSync(path.join(scanTmpDir, 'docs', 'guide.md'), '# Guide', 'utf8');
+  fs.writeFileSync(path.join(scanTmpDir, 'docs', 'deep', 'nested.md'), '# Nested', 'utf8');
+  fs.mkdirSync(path.join(scanTmpDir, 'node_modules', 'pkg'), { recursive: true });
+  fs.writeFileSync(path.join(scanTmpDir, 'node_modules', 'pkg', 'README.md'), '# Ignored', 'utf8');
+  fs.mkdirSync(path.join(scanTmpDir, '.hidden'), { recursive: true });
+  fs.writeFileSync(path.join(scanTmpDir, '.hidden', 'secret.md'), '# Hidden', 'utf8');
+
+  const currentFiles = scanMarkdownDir(scanTmpDir, { mode: 'current' });
+  assert.deepEqual(
+    currentFiles.map((f) => f.relPath),
+    ['notes.markdown', 'README.md']
+  );
+
+  const flatFiles = scanMarkdownDir(scanTmpDir, { mode: 'flat' });
+  assert.deepEqual(
+    flatFiles.map((f) => f.relPath),
+    ['docs/deep/nested.md', 'docs/guide.md', 'notes.markdown', 'README.md']
+  );
+
+  assert.equal(isPathInsideDir(scanTmpDir, path.join(scanTmpDir, 'docs', 'guide.md')), true);
+  assert.equal(isPathInsideDir(scanTmpDir, path.join(os.tmpdir(), 'outside.md')), false);
+  console.log('[test] markdownScanner (current vs flat) unit checks passed');
+} finally {
+  fs.rmSync(scanTmpDir, { recursive: true, force: true });
+}
 
 if (process.platform === 'win32') {
   assert.equal(isSameFsPath('C:\\Apps\\Foo.md', 'c:\\apps\\foo.md'), true);

@@ -23,6 +23,7 @@ export interface HostStrings {
   newDocTemplate: (title: string) => string;
   savedStatus: (name: string) => string;
   handlerError: (type: string, msg: string) => string;
+  moveWindowFailed: (msg: string) => string;
 }
 
 const HOST_STRINGS: Record<SupportedLang, HostStrings> = {
@@ -49,6 +50,7 @@ const HOST_STRINGS: Record<SupportedLang, HostStrings> = {
     newDocTemplate: (title) => `# ${title}\n\n> Created: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}\n\n## 1. Overview\n\n`,
     savedStatus: (n) => `MD Studio: Saved ${n}`,
     handlerError: (t, m) => `MD Studio error (${t}): ${m}`,
+    moveWindowFailed: (m) => `Could not detach MD Studio into a new window: ${m}`,
   },
   ja: {
     openFolderLabel: 'Markdown フォルダを開く',
@@ -73,6 +75,7 @@ const HOST_STRINGS: Record<SupportedLang, HostStrings> = {
     newDocTemplate: (title) => `# ${title}\n\n> 作成日時: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}\n\n## 1. 概要\n\n`,
     savedStatus: (n) => `MD Studio: 保存しました ${n}`,
     handlerError: (t, m) => `MD Studio エラー (${t}): ${m}`,
+    moveWindowFailed: (m) => `MD Studio を新しいウィンドウに移動できませんでした: ${m}`,
   },
   vi: {
     openFolderLabel: 'Mở thư mục Markdown',
@@ -97,6 +100,7 @@ const HOST_STRINGS: Record<SupportedLang, HostStrings> = {
     newDocTemplate: (title) => `# ${title}\n\n> Tạo lúc: ${new Date().toLocaleString('vi-VN')}\n\n## 1. Tổng quan\n\n`,
     savedStatus: (n) => `MD Studio: Đã lưu ${n}`,
     handlerError: (t, m) => `Lỗi MD Studio (${t}): ${m}`,
+    moveWindowFailed: (m) => `Không thể tách MD Studio sang cửa sổ mới: ${m}`,
   },
 };
 

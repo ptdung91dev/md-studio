@@ -11,9 +11,10 @@
 [![Mermaid](https://img.shields.io/badge/Mermaid-v11%20Offline-FF3670?style=flat-square)](https://mermaid.js.org/)
 [![Marked](https://img.shields.io/badge/Marked-v12%20Offline-222222?style=flat-square)](https://marked.js.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-1.1.0-388BFD?style=flat-square)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20VI-10B981?style=flat-square)](#giao-di%E1%BB%87n-%C4%91a-ng%C3%B4n-ng%E1%BB%AF)
 
-[English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md)
+[English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [Ghi chú phát hành (Release Notes)](CHANGELOG.md)
 
 </div>
 
@@ -52,14 +53,19 @@ Trình xem trước Markdown mặc định thường thiếu các công cụ chu
 
 ### 1. Giao diện kỹ thuật nền tối (Flat Dark-Mode Engineering UI)
 - 3 chế độ hiển thị **Preview · Split · Edit** kèm tùy chọn **Cuộn đồng bộ** (`Sync scroll`).
+- **Tìm kiếm & Thay thế chuẩn VS Code (`Ctrl+F` / `Ctrl+H`)**: Hoạt động mượt trên cả Preview, Split và Edit (có thể Replace trực tiếp ngay trong Preview mà không bị chuyển sang Split); hỗ trợ **Match Case** (`Alt+C`), **Whole Word** (`Alt+W`), **Regex** (`Alt+R` với nhóm bắt `$1`–`$99`), **Preserve Case** (`Alt+P`), highlight đồng bộ ở Editor/Preview, vạch đánh dấu trên Minimap, không tự nhảy cuộn khi đang gõ, và hoàn tác `Ctrl+Z`.
 - **Thanh công cụ chèn nhanh Markdown & Mermaid**: Chèn `H1`–`H3`, In đậm, In nghiêng, code nội dòng, khối code, danh sách, task list, trích dẫn, bảng và mẫu sơ đồ Mermaid chỉ với 1 click.
 - **Hỗ trợ GitHub Flavored Markdown & Alerts**: Hiển thị đẹp các khối `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` cùng nút **Copy Code** nhanh.
 - **Focus Mode**: Ẩn các thanh bên để tập trung tối đa vào nội dung đọc hoặc viết.
 
 ### 2. Điều hướng, Outline & Minimap trực tiếp
-- **Thanh bên Local Files (`Ctrl+B`)**: Duyệt và lọc nhanh các file Markdown trong thư mục đang mở, tạo nhanh file `.md` mới từ mẫu có sẵn, hoặc mở file gốc bằng trình soạn thảo mặc định của VS Code.
+- **Thanh bên Local Files (`Ctrl+B`)**:
+  - Chuyển đổi tức thì giữa 2 chế độ quét: **Thư mục hiện tại (`Current folder`)** và **Gộp tất cả (`Flat all`)**.
+  - Click vào file `.md` để mở ngay trong tab hiện tại; hover vào file chưa mở sẽ hiện nút **`MD-TAB`** để mở ở tab mới (mỗi file chỉ mở tối đa 1 tab).
+  - Tạo nhanh file `.md` mới từ mẫu có sẵn hoặc mở file gốc bằng trình soạn thảo mặc định của VS Code.
+- **Hai nút mở nhanh `MD-tab` & `MD-win`**: Xuất hiện trên thanh tiêu đề Editor và menu chuột phải (Explorer, Editor, tiêu đề Tab) để mở bằng Custom Editor trong tab mới (`MD-tab`) hoặc tách ra cửa sổ nổi độc lập (`MD-win`).
 - **Outline Scroll-Spy (`Ctrl+Shift+O`)**: Cây mục lục tiêu đề trực tiếp có ô tìm kiếm và tự động làm nổi bật mục đang đọc theo vị trí cuộn.
-- **Document Minimap trực tiếp (`M`)**: Bản đồ thu nhỏ cấu trúc văn bản vẽ trên canvas ngay trong khung xem trước, hỗ trợ click hoặc kéo để di chuyển nhanh.
+- **Document Minimap trực tiếp (`M`)**: Bản đồ thu nhỏ cấu trúc văn bản vẽ trên canvas ngay trong khung xem trước, hiển thị cả vị trí kết quả tìm kiếm và hỗ trợ click/kéo để cuộn nhanh.
 
 ### 3. Zoom chính xác & Trình xem sơ đồ tương tác
 - **Thanh Zoom cột nước (10%–500%)**: Thanh trượt dọc nổi bên phải khung Preview, đồng bộ hai chiều với cụm `− / 100% / +` trên thanh công cụ và phím tắt (`Ctrl+=`, `Ctrl+-`, `Ctrl+0`).
@@ -75,7 +81,7 @@ Trình xem trước Markdown mặc định thường thiếu các công cụ chu
 - **Xuất HTML chuẩn in ấn**: Xuất file HTML độc lập, đầy đủ tài nguyên để mở trên trình duyệt hoặc lưu trữ.
 
 ### 5. Giao diện đa ngôn ngữ
-Chuyển đổi tức thì giữa **English (`en`)**, **日本語 (`ja`)**, và **Tiếng Việt (`vi`)** ngay trên thanh công cụ trên cùng, hoặc tự động nhận theo ngôn ngữ VS Code (`mdStudio.defaultLanguage = "auto"`).
+Dropdown chọn ngôn ngữ có icon trực quan (icon quả địa cầu cho **English (`en`)**, icon cờ cho **Tiếng Việt (`vi`)** và **日本語 (`ja`)**) ngay trên thanh công cụ trên cùng, hoặc tự động nhận theo ngôn ngữ VS Code (`mdStudio.defaultLanguage = "auto"`).
 
 ---
 
@@ -86,7 +92,7 @@ Chuyển đổi tức thì giữa **English (`en`)**, **日本語 (`ja`)**, và 
 2. Trong VS Code, mở tab **Extensions** (`Ctrl+Shift+X`), nhấn biểu tượng `...` (Views and More Actions) → **Install from VSIX...**, sau đó chọn file `.vsix` vừa tải.
    - Hoặc cài qua dòng lệnh:
      ```bash
-     code --install-extension md-studio-1.0.0.vsix
+     code --install-extension md-studio-1.1.0.vsix
      ```
 
 ### Cách 2: Tự build từ mã nguồn (Dành cho nhà phát triển)
@@ -118,7 +124,9 @@ npm run package
 
 | Lệnh (Command) | Tên hiển thị | Vị trí truy cập |
 | :--- | :--- | :--- |
-| `mdStudio.openFile` | `MD Studio: Open Preview & Editor Studio` | Thanh tiêu đề Editor, Menu chuột phải Editor, Menu chuột phải file `.md` ở Explorer, Command Palette |
+| `mdStudio.openInTab` | `MD Studio: Open in New Tab (MD-tab)` | Thanh tiêu đề Editor, Menu chuột phải tiêu đề Tab, Menu chuột phải Editor, Menu chuột phải file `.md` ở Explorer, Command Palette |
+| `mdStudio.openInWindow` | `MD Studio: Open in New Window (MD-win)` | Thanh tiêu đề Editor, Menu chuột phải tiêu đề Tab, Menu chuột phải Editor, Menu chuột phải file `.md` ở Explorer, Command Palette |
+| `mdStudio.openFile` | `MD Studio: Open Preview & Editor Studio` | Command Palette |
 | `mdStudio.openFolder` | `MD Studio: Open Folder in Studio` | Menu chuột phải thư mục ở Explorer, Command Palette |
 | `mdStudio.exportPdf` | `MD Studio: Export Markdown to PDF` | Thanh tiêu đề Editor, Menu chuột phải Editor, Menu chuột phải file `.md` ở Explorer, Command Palette |
 | `mdStudio.exportHtml` | `MD Studio: Export Print-Ready HTML` | Command Palette |
@@ -130,6 +138,12 @@ npm run package
 
 | Phím tắt (Windows/Linux) | Phím tắt (macOS) | Chức năng |
 | :--- | :--- | :--- |
+| `Ctrl+F` | `Cmd+F` | Mở thanh Tìm kiếm *(tự điền từ đang bôi đen)* |
+| `Ctrl+H` | `Cmd+H` | Mở thanh Tìm kiếm & Thay thế |
+| `Enter` / `F3` | `Enter` / `F3` | Đi tới kết quả tiếp theo |
+| `Shift+Enter` / `Shift+F3` | `Shift+Enter` / `Shift+F3` | Quay lại kết quả trước |
+| `Ctrl+Alt+Enter` | `Cmd+Alt+Enter` | Thay thế tất cả *(trong ô Replace)* |
+| `Alt+C` / `Alt+W` / `Alt+R` / `Alt+P` | `Alt+C` / `Alt+W` / `Alt+R` / `Alt+P` | Bật/tắt Match Case / Whole Word / Regex / Preserve Case |
 | `Ctrl+S` | `Cmd+S` | Lưu file Markdown hiện tại |
 | `Ctrl+Alt+P` | `Cmd+Alt+P` | Xuất Markdown sang PDF |
 | `Ctrl+B` | `Cmd+B` | Đóng/mở thanh bên Local Files *(khi không focus ô soạn thảo)* |
@@ -137,7 +151,7 @@ npm run package
 | `M` | `M` | Đóng/mở Document Minimap *(khi không ở trong ô nhập liệu/modal)* |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `Cmd+=` / `Cmd+-` / `Cmd+0` | Phóng to / Thu nhỏ / Đặt lại 100% |
 | `Tab` | `Tab` | Chèn 2 dấu cách trong trình soạn thảo Markdown |
-| `Esc` | `Esc` | Đóng cửa sổ xem sơ đồ hoặc hộp thoại Cài đặt PDF |
+| `Esc` | `Esc` | Đóng thanh Tìm kiếm, cửa sổ xem sơ đồ hoặc hộp thoại Cài đặt PDF |
 
 ---
 
@@ -148,6 +162,7 @@ Tất cả cấu hình nằm trong nhóm `mdStudio.*` (các tùy chọn PDF cũn
 | Thiết lập | Kiểu | Mặc định | Mô tả |
 | :--- | :--- | :--- | :--- |
 | `mdStudio.defaultLanguage` | `"auto" \| "en" \| "ja" \| "vi"` | `"auto"` | Ngôn ngữ giao diện mặc định (`auto` tự nhận theo VS Code) |
+| `mdStudio.folderScanMode` | `"current" \| "flat"` | `"flat"` | Chế độ quét Local Files mặc định (`current` = thư mục hiện tại, `flat` = gộp toàn bộ thư mục con) |
 | `mdStudio.pdfTheme` | `"light" \| "dark"` | `"light"` | Giao diện trang PDF (`light` tối ưu in ấn, `dark` theo nền tối Studio) |
 | `mdStudio.pdfFormat` | `"A4" \| "Letter" \| "Legal"` | `"A4"` | Khổ giấy khi xuất PDF |
 | `mdStudio.pdfMarginMm` | `number` (`0`–`40`) | `14` | Lề trang tính bằng mm |
@@ -173,6 +188,7 @@ md-studio-vscode/
 ├── src/
 │   ├── extension.ts        # Điểm khởi chạy extension, đăng ký lệnh và quản lý phiên Studio
 │   ├── studioProvider.ts   # Khung HTML Webview, CustomTextEditorProvider, giao tiếp file workspace
+│   ├── markdownScanner.ts  # Quét file Markdown chế độ thư mục hiện tại / gộp đệ quy
 │   ├── pdfExporter.ts      # Khởi chạy Edge/Chrome headless & xuất PDF 2-pass qua CDP
 │   ├── cdpClient.ts        # WebSocket client thuần Node.js cho Chrome DevTools Protocol
 │   ├── printHtml.ts        # Trình tạo HTML độc lập chuẩn in ấn & Mục lục trang 1
@@ -181,12 +197,14 @@ md-studio-vscode/
 │   ├── hostI18n.ts         # Chuỗi ngôn ngữ EN / JA / VI phía extension host
 │   └── pathUtils.ts        # Chuẩn hóa đường dẫn đa nền tảng
 ├── media/
-│   ├── studio.js           # Controller webview (marked, mermaid, minimap, thanh zoom, modal)
+│   ├── studio.js           # Controller webview (marked, mermaid, find/replace, minimap, zoom)
 │   ├── studio.css          # Stylesheet giao diện kỹ thuật nền tối
+│   ├── md-*.svg            # Bộ icon sáng/tối cho toolbar & context menu (MD, MD-tab, MD-win)
 │   └── icon.png            # Biểu tượng extension
 ├── scripts/
 │   ├── build.mjs           # Copy marked & mermaid vào media/vendor/ và chạy tsc
 │   └── test.mjs            # Bộ kiểm thử cú pháp, unit test và E2E xuất PDF thật
+├── CHANGELOG.md            # Ghi chú phát hành (Release Notes) cho từng phiên bản
 ├── package.json
 ├── tsconfig.json
 └── .vscodeignore

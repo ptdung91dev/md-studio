@@ -211,22 +211,30 @@ export function findBrowserExecutable(customPath?: string): string | null {
 
 function httpGetJson<T>(url: string): Promise<T> {
   return new Promise((resolve, reject) => {
-    http
-      .get(url, (res) => {
-        let body = '';
-        res.setEncoding('utf8');
-        res.on('data', (chunk) => {
-          body += chunk;
-        });
-        res.on('end', () => {
-          try {
-            resolve(JSON.parse(body) as T);
-          } catch (err) {
-            reject(err);
-          }
-        });
-      })
-      .on('error', reject);
+    const req = http.get(url, (res) => {
+      if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode} from ${url}`));
+        return;
+      }
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => {
+        body += chunk;
+      });
+      res.on('error', reject);
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(body) as T);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
+    req.setTimeout(3000, () => {
+      req.destroy(new Error(`HTTP timeout for ${url}`));
+    });
+    req.on('error', reject);
   });
 }
 
@@ -434,7 +442,7 @@ export async function exportMarkdownToPdf(params: ExportPdfParams): Promise<void
     }
   } finally {
     cdp.close();
-    if (proc && !proc.killed) {
+    if (proc && proc.exitCode === null && proc.signalCode === null && !proc.killed) {
       const exited = new Promise<void>((resolve) => proc!.once('exit', () => resolve()));
       proc.kill();
       await Promise.race([exited, new Promise<void>((resolve) => setTimeout(resolve, 400))]);

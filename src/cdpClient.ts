@@ -38,9 +38,19 @@ export class CdpClient {
       let upgraded = false;
 
       const onError = (err: Error) => {
+        cleanupPreUpgrade();
         reject(err);
       };
+      const onPreUpgradeClose = () => {
+        cleanupPreUpgrade();
+        reject(new Error('CDP socket closed before WebSocket upgrade completed'));
+      };
+      const cleanupPreUpgrade = () => {
+        socket.off('error', onError);
+        socket.off('close', onPreUpgradeClose);
+      };
       socket.once('error', onError);
+      socket.once('close', onPreUpgradeClose);
 
       socket.on('connect', () => {
         const headers = [
@@ -62,13 +72,14 @@ export class CdpClient {
           if (headerEnd === -1) return;
           const headerText = this.buffer.slice(0, headerEnd).toString('utf8');
           if (!headerText.includes('101')) {
+            cleanupPreUpgrade();
             reject(new Error(`WebSocket upgrade failed: ${headerText.split('\r\n')[0]}`));
             socket.destroy();
             return;
           }
           upgraded = true;
           this.buffer = this.buffer.slice(headerEnd + 4);
-          socket.off('error', onError);
+          cleanupPreUpgrade();
           socket.on('error', (err) => this.rejectAll(err));
           socket.on('close', () => this.rejectAll(new Error('CDP WebSocket closed')));
           resolve();
@@ -276,6 +287,7 @@ export class CdpClient {
 
   close(): void {
     this.rejectAll(new Error('CDP client closed'));
+    this.buffer = Buffer.alloc(0);
     if (this.socket && !this.socket.destroyed) {
       this.socket.destroy();
     }

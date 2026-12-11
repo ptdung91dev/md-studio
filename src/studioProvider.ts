@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { getHostStrings, resolveActiveLang, type SupportedLang } from './hostI18n';
+import {
+  isPathInsideDir,
+  resolveFolderScanMode,
+  scanMarkdownDir,
+  type FolderScanMode,
+} from './markdownScanner';
 import type { PdfExportConfig } from './pdfExporter';
 import { readPdfExportConfig, updatePdfExportConfig } from './pdfSettings';
 import { isSameFsPath, normalizeFsPath } from './pathUtils';
@@ -23,44 +29,12 @@ export interface PdfExportRequest {
   uiTheme: 'light' | 'dark';
 }
 
-const IGNORED_DIRS = new Set([
-  'node_modules',
-  '.git',
-  '.next',
-  '.vscode',
-  'out',
-  'dist',
-  'build',
-  'coverage',
-]);
-
-function scanMarkdownDir(rootDir: string, currentDir = rootDir, limit = 300): Array<{ name: string; relPath: string; fsPath: string }> {
-  const results: Array<{ name: string; relPath: string; fsPath: string }> = [];
-
-  function walk(dir: string) {
-    if (results.length >= limit) return;
-    let entries: fs.Dirent[];
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      if (results.length >= limit) break;
-      if (entry.isDirectory()) {
-        if (entry.name.startsWith('.') || IGNORED_DIRS.has(entry.name)) continue;
-        walk(path.join(dir, entry.name));
-      } else if (entry.isFile() && /\.(md|markdown)$/i.test(entry.name)) {
-        const fullPath = path.join(dir, entry.name);
-        const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
-        results.push({ name: entry.name, relPath, fsPath: fullPath });
-      }
-    }
+function safeReadFileUtf8(filePath: string): string | null {
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch {
+    return null;
   }
-
-  walk(currentDir);
-  results.sort((a, b) => a.relPath.localeCompare(b.relPath));
-  return results;
 }
 
 function getLocalResourceRoots(
@@ -97,6 +71,92 @@ function getLocalResourceRoots(
 }
 
 export class StudioSession {
+  private static readonly instances = new Set<StudioSession>();
+
+  public static getOpenFilePaths(): string[] {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    const addPath = (fsPath?: string | null) => {
+      if (!fsPath) return;
+      const norm = normalizeFsPath(fsPath);
+      if (!seen.has(norm)) {
+        seen.add(norm);
+        result.push(norm);
+      }
+    };
+
+    for (const group of vscode.window.tabGroups.all) {
+      for (const tab of group.tabs) {
+        if (
+          tab.input instanceof vscode.TabInputCustom &&
+          tab.input.viewType === MdStudioCustomEditorProvider.viewType
+        ) {
+          addPath(tab.input.uri.fsPath);
+        }
+      }
+    }
+
+    for (const session of StudioSession.instances) {
+      addPath(session.activeFilePath);
+    }
+    return result;
+  }
+
+  public static broadcastOpenFiles(): void {
+    const openFiles = StudioSession.getOpenFilePaths();
+    for (const session of StudioSession.instances) {
+      session.postMessage({
+        type: 'openFilesUpdated',
+        openFiles,
+      });
+    }
+  }
+
+  private static async revealExistingTabIfOpen(
+    fsPath: string,
+    excludeSession?: StudioSession
+  ): Promise<boolean> {
+    for (const session of StudioSession.instances) {
+      if (session === excludeSession) continue;
+      if (isSameFsPath(session.activeFilePath, fsPath)) {
+        session.reveal();
+        return true;
+      }
+      if (session.boundDocument && isSameFsPath(session.boundDocument.uri.fsPath, fsPath)) {
+        await session.switchToFile(fsPath);
+        session.reveal();
+        return true;
+      }
+    }
+    for (const group of vscode.window.tabGroups.all) {
+      const existing = group.tabs.find(
+        (tab) =>
+          tab.input instanceof vscode.TabInputCustom &&
+          tab.input.viewType === MdStudioCustomEditorProvider.viewType &&
+          isSameFsPath(tab.input.uri.fsPath, fsPath)
+      );
+      if (existing) {
+        if (excludeSession?.boundDocument && isSameFsPath(excludeSession.boundDocument.uri.fsPath, fsPath)) {
+          continue;
+        }
+        const matchedSession = Array.from(StudioSession.instances).find(
+          (s) => s !== excludeSession && s.boundDocument && isSameFsPath(s.boundDocument.uri.fsPath, fsPath)
+        );
+        if (matchedSession && !isSameFsPath(matchedSession.activeFilePath, fsPath)) {
+          await matchedSession.switchToFile(fsPath);
+        }
+        await vscode.commands.executeCommand(
+          'vscode.openWith',
+          vscode.Uri.file(fsPath),
+          MdStudioCustomEditorProvider.viewType,
+          group.viewColumn
+        );
+        return true;
+      }
+    }
+    return false;
+  }
+
   public readonly panel: vscode.WebviewPanel;
   private readonly context: vscode.ExtensionContext;
   private readonly onRequestExportPdf: (req: PdfExportRequest) => Promise<void>;
@@ -108,11 +168,14 @@ export class StudioSession {
   private activeFilePath: string | null = null;
   private activeRootDir: string | null = null;
   private isApplyingDocumentEdit = false;
+  private isDisposed = false;
   private disposables: vscode.Disposable[] = [];
   private fsWatcher: vscode.FileSystemWatcher | null = null;
+  private fsWatcherDisposables: vscode.Disposable[] = [];
   private fsRefreshTimer: NodeJS.Timeout | null = null;
   private latestDraftByPath = new Map<string, string>();
   private uiLang: SupportedLang;
+  private folderScanMode: FolderScanMode;
   private messageQueue: Promise<void> = Promise.resolve();
 
   constructor(options: {
@@ -139,10 +202,15 @@ export class StudioSession {
     this.onRequestExportHtml = options.onRequestExportHtml;
     this.onActiveChanged = options.onActiveChanged;
     this.onDisposeCallback = options.onDispose;
+    StudioSession.instances.add(this);
 
     const cfgLang = vscode.workspace.getConfiguration('mdStudio').get<'auto' | SupportedLang>('defaultLanguage', 'auto');
     const savedLang = this.context.globalState.get<string>('mdStudio.lang');
     this.uiLang = resolveActiveLang(vscode.env.language, cfgLang, savedLang);
+
+    const cfgScanMode = vscode.workspace.getConfiguration('mdStudio').get<string>('folderScanMode', 'flat');
+    const savedScanMode = this.context.globalState.get<string>('mdStudio.folderScanMode');
+    this.folderScanMode = resolveFolderScanMode(cfgScanMode, savedScanMode);
 
     this.refreshWebviewOptions();
     this.panel.webview.html = this.buildWebviewHtml();
@@ -163,6 +231,7 @@ export class StudioSession {
     this.panel.webview.onDidReceiveMessage(
       (msg) => {
         this.messageQueue = this.messageQueue.then(async () => {
+          if (this.isDisposed) return;
           try {
             await this.handleWebviewMessage(msg);
           } catch (err) {
@@ -178,7 +247,7 @@ export class StudioSession {
 
     vscode.workspace.onDidChangeTextDocument(
       (e) => {
-        if (this.isApplyingDocumentEdit) return;
+        if (this.isDisposed || this.isApplyingDocumentEdit) return;
         const docPath = e.document.uri.fsPath;
         if (isSameFsPath(docPath, this.activeFilePath)) {
           this.postMessage({
@@ -195,6 +264,7 @@ export class StudioSession {
 
     vscode.workspace.onDidSaveTextDocument(
       (doc) => {
+        if (this.isDisposed) return;
         if (isSameFsPath(doc.uri.fsPath, this.activeFilePath)) {
           this.latestDraftByPath.delete(normalizeFsPath(doc.uri.fsPath));
           this.postMessage({
@@ -210,6 +280,7 @@ export class StudioSession {
 
     vscode.workspace.onDidChangeConfiguration(
       (e) => {
+        if (this.isDisposed) return;
         if (e.affectsConfiguration('mdStudio')) {
           this.postMessage({
             type: 'pdfSettingsUpdated',
@@ -223,7 +294,31 @@ export class StudioSession {
   }
 
   public reveal(): void {
-    this.panel.reveal(vscode.ViewColumn.Active);
+    if (this.isDisposed) return;
+    this.panel.reveal(this.panel.viewColumn);
+  }
+
+  public async switchToFile(fsPath: string): Promise<void> {
+    if (this.isDisposed || !fsPath || !fs.existsSync(fsPath)) return;
+    this.activeFilePath = fsPath;
+    this.refreshWebviewOptions();
+    const openDoc = vscode.workspace.textDocuments.find(
+      (d) => isSameFsPath(d.uri.fsPath, fsPath)
+    );
+    const draftText = this.latestDraftByPath.get(normalizeFsPath(fsPath));
+    const diskText = draftText ?? (openDoc ? openDoc.getText() : safeReadFileUtf8(fsPath));
+    if (diskText === null) return;
+    const baseUri = this.panel.webview.asWebviewUri(vscode.Uri.file(path.dirname(fsPath))).toString();
+    this.postMessage({
+      type: 'loadFileContent',
+      fsPath,
+      name: path.basename(fsPath),
+      relPath: this.activeRootDir ? path.relative(this.activeRootDir, fsPath).replace(/\\/g, '/') : path.basename(fsPath),
+      content: diskText,
+      dirty: Boolean(draftText !== undefined || openDoc?.isDirty),
+      baseUri,
+    });
+    StudioSession.broadcastOpenFiles();
   }
 
   public async openFileOrFolder(targetFilePath?: string | null, rootDir?: string | null): Promise<void> {
@@ -242,14 +337,6 @@ export class StudioSession {
   }
 
   public getCurrentExportPayload(): PdfExportRequest | null {
-    if (this.boundDocument) {
-      return {
-        filePath: this.boundDocument.uri.fsPath,
-        title: path.basename(this.boundDocument.uri.fsPath),
-        markdown: this.boundDocument.getText(),
-        uiTheme: 'dark',
-      };
-    }
     if (this.activeFilePath && fs.existsSync(this.activeFilePath)) {
       const normalized = normalizeFsPath(this.activeFilePath);
       const draftText = this.latestDraftByPath.get(normalized);
@@ -259,7 +346,15 @@ export class StudioSession {
       return {
         filePath: this.activeFilePath,
         title: path.basename(this.activeFilePath),
-        markdown: draftText ?? (openDoc ? openDoc.getText() : fs.readFileSync(this.activeFilePath, 'utf8')),
+        markdown: draftText ?? (openDoc ? openDoc.getText() : (safeReadFileUtf8(this.activeFilePath) ?? '')),
+        uiTheme: 'dark',
+      };
+    }
+    if (this.boundDocument) {
+      return {
+        filePath: this.boundDocument.uri.fsPath,
+        title: path.basename(this.boundDocument.uri.fsPath),
+        markdown: this.boundDocument.getText(),
         uiTheme: 'dark',
       };
     }
@@ -267,7 +362,12 @@ export class StudioSession {
   }
 
   private postMessage(payload: unknown): void {
-    void this.panel.webview.postMessage(payload);
+    if (this.isDisposed) return;
+    try {
+      void this.panel.webview.postMessage(payload).then(undefined, () => { });
+    } catch {
+      // Panel may already be disposed during teardown
+    }
   }
 
   private async handleWebviewMessage(msg: { type: string;[key: string]: unknown }): Promise<void> {
@@ -283,28 +383,28 @@ export class StudioSession {
           vscode.window.showWarningMessage(s.fileNotFound(fsPath));
           return;
         }
-        // In CustomTextEditor mode, keep each tab bound to its TextDocument and open siblings in a new tab
-        if (this.boundDocument && !isSameFsPath(fsPath, this.boundDocument.uri.fsPath)) {
-          await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(fsPath), 'mdStudio.editor');
+        if (await StudioSession.revealExistingTabIfOpen(fsPath, this)) {
           return;
         }
-        this.activeFilePath = fsPath;
-        this.refreshWebviewOptions();
-        const openDoc = vscode.workspace.textDocuments.find(
-          (d) => isSameFsPath(d.uri.fsPath, fsPath)
+        await this.switchToFile(fsPath);
+        break;
+      }
+      case 'openFileInNewTab': {
+        const s = getHostStrings(this.uiLang);
+        const fsPath = String(msg.fsPath || '');
+        if (!fsPath || !fs.existsSync(fsPath)) {
+          vscode.window.showWarningMessage(s.fileNotFound(fsPath));
+          return;
+        }
+        if (await StudioSession.revealExistingTabIfOpen(fsPath)) {
+          return;
+        }
+        await vscode.commands.executeCommand(
+          'vscode.openWith',
+          vscode.Uri.file(fsPath),
+          MdStudioCustomEditorProvider.viewType,
+          vscode.ViewColumn.Active
         );
-        const draftText = this.latestDraftByPath.get(normalizeFsPath(fsPath));
-        const content = draftText ?? (openDoc ? openDoc.getText() : fs.readFileSync(fsPath, 'utf8'));
-        const baseUri = this.panel.webview.asWebviewUri(vscode.Uri.file(path.dirname(fsPath))).toString();
-        this.postMessage({
-          type: 'loadFileContent',
-          fsPath,
-          name: path.basename(fsPath),
-          relPath: this.activeRootDir ? path.relative(this.activeRootDir, fsPath).replace(/\\/g, '/') : path.basename(fsPath),
-          content,
-          dirty: openDoc ? openDoc.isDirty : false,
-          baseUri,
-        });
         break;
       }
       case 'openRelativeLink': {
@@ -324,8 +424,11 @@ export class StudioSession {
           return;
         }
         if (/\.(md|markdown)$/i.test(resolved)) {
-          if (this.boundDocument) {
-            await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(resolved), 'mdStudio.editor');
+          if (await StudioSession.revealExistingTabIfOpen(resolved, this)) {
+            return;
+          }
+          if (this.activeRootDir && isPathInsideDir(this.activeRootDir, resolved)) {
+            await this.switchToFile(resolved);
           } else {
             this.activeFilePath = resolved;
             await this.pushWorkspaceState();
@@ -382,7 +485,11 @@ export class StudioSession {
           openLabel: s.openFileLabel,
         });
         if (picked && picked[0]) {
-          this.activeFilePath = picked[0].fsPath;
+          const pickedPath = picked[0].fsPath;
+          if (await StudioSession.revealExistingTabIfOpen(pickedPath, this)) {
+            return;
+          }
+          this.activeFilePath = pickedPath;
           if (!this.activeRootDir) {
             this.activeRootDir = path.dirname(this.activeFilePath);
           }
@@ -417,6 +524,9 @@ export class StudioSession {
           const template = s.newDocTemplate(title);
           fs.writeFileSync(newFilePath, template, 'utf8');
         }
+        if (await StudioSession.revealExistingTabIfOpen(newFilePath, this)) {
+          return;
+        }
         this.activeFilePath = newFilePath;
         await this.pushWorkspaceState();
         break;
@@ -425,6 +535,13 @@ export class StudioSession {
         const lang: SupportedLang = msg.lang === 'vi' ? 'vi' : msg.lang === 'ja' ? 'ja' : 'en';
         this.uiLang = lang;
         await this.context.globalState.update('mdStudio.lang', lang);
+        break;
+      }
+      case 'setFolderScanMode': {
+        const mode: FolderScanMode = msg.mode === 'current' ? 'current' : 'flat';
+        this.folderScanMode = mode;
+        await this.context.globalState.update('mdStudio.folderScanMode', mode);
+        await this.refreshSidebarFilesOnly();
         break;
       }
       case 'exportPdf': {
@@ -501,7 +618,8 @@ export class StudioSession {
     );
     if (openDoc) {
       await this.applyTextDocumentReplace(openDoc, content);
-      await openDoc.save();
+      const saved = await openDoc.save();
+      if (!saved) return;
     } else {
       fs.mkdirSync(path.dirname(fsPath), { recursive: true });
       fs.writeFileSync(fsPath, content, 'utf8');
@@ -514,10 +632,12 @@ export class StudioSession {
       content,
     });
     void this.refreshSidebarFilesOnly();
+    StudioSession.broadcastOpenFiles();
     vscode.window.setStatusBarMessage(getHostStrings(this.uiLang).savedStatus(path.basename(fsPath)), 3000);
   }
 
   private refreshWebviewOptions(): void {
+    if (this.isDisposed) return;
     this.panel.webview.options = {
       enableScripts: true,
       localResourceRoots: getLocalResourceRoots(
@@ -528,45 +648,67 @@ export class StudioSession {
     };
   }
 
-  private setupRootWatcher(): void {
+  private disposeWatcher(): void {
+    for (const d of this.fsWatcherDisposables) {
+      d.dispose();
+    }
+    this.fsWatcherDisposables = [];
     this.fsWatcher?.dispose();
     this.fsWatcher = null;
-    if (!this.activeRootDir || !fs.existsSync(this.activeRootDir)) return;
+  }
+
+  private setupRootWatcher(): void {
+    this.disposeWatcher();
+    if (this.isDisposed || !this.activeRootDir || !fs.existsSync(this.activeRootDir)) return;
 
     const pattern = new vscode.RelativePattern(vscode.Uri.file(this.activeRootDir), '**/*.{md,markdown}');
     this.fsWatcher = vscode.workspace.createFileSystemWatcher(pattern);
     const scheduleRefresh = () => {
+      if (this.isDisposed) return;
       if (this.fsRefreshTimer) clearTimeout(this.fsRefreshTimer);
       this.fsRefreshTimer = setTimeout(() => {
-        void this.refreshSidebarFilesOnly();
+        this.fsRefreshTimer = null;
+        if (!this.isDisposed) {
+          void this.refreshSidebarFilesOnly();
+        }
       }, 350);
     };
-    this.fsWatcher.onDidCreate(scheduleRefresh);
-    this.fsWatcher.onDidDelete(scheduleRefresh);
-    this.fsWatcher.onDidChange((uri) => {
-      if (
-        !this.isApplyingDocumentEdit &&
-        isSameFsPath(uri.fsPath, this.activeFilePath)
-      ) {
-        const openDoc = vscode.workspace.textDocuments.find(
-          (d) => isSameFsPath(d.uri.fsPath, uri.fsPath)
-        );
-        if (!openDoc && fs.existsSync(uri.fsPath)) {
-          this.postMessage({
-            type: 'diskFileChanged',
-            fsPath: uri.fsPath,
-            content: fs.readFileSync(uri.fsPath, 'utf8'),
-          });
+    this.fsWatcherDisposables.push(
+      this.fsWatcher.onDidCreate(scheduleRefresh),
+      this.fsWatcher.onDidDelete(scheduleRefresh),
+      this.fsWatcher.onDidChange((uri) => {
+        if (
+          !this.isDisposed &&
+          !this.isApplyingDocumentEdit &&
+          isSameFsPath(uri.fsPath, this.activeFilePath)
+        ) {
+          const openDoc = vscode.workspace.textDocuments.find(
+            (d) => isSameFsPath(d.uri.fsPath, uri.fsPath)
+          );
+          if (!openDoc && fs.existsSync(uri.fsPath)) {
+            const diskText = safeReadFileUtf8(uri.fsPath);
+            if (diskText !== null) {
+              this.postMessage({
+                type: 'diskFileChanged',
+                fsPath: uri.fsPath,
+                content: diskText,
+              });
+            }
+          }
         }
-      }
-    });
+      })
+    );
   }
 
-  private async refreshSidebarFilesOnly(): Promise<void> {
+  private scanCurrentRoot(): Array<{ name: string; relPath: string; fsPath: string }> {
     const rootDir = this.activeRootDir;
-    const scanned = rootDir && fs.existsSync(rootDir) ? scanMarkdownDir(rootDir) : [];
+    const scanned = rootDir && fs.existsSync(rootDir)
+      ? scanMarkdownDir(rootDir, { mode: this.folderScanMode })
+      : [];
+    // Ensure activeFilePath appears in list if it lives outside activeRootDir
     if (this.activeFilePath && fs.existsSync(this.activeFilePath)) {
-      if (!scanned.some((f) => isSameFsPath(f.fsPath, this.activeFilePath))) {
+      const insideRoot = rootDir ? isPathInsideDir(rootDir, this.activeFilePath) : false;
+      if (!insideRoot && !scanned.some((f) => isSameFsPath(f.fsPath, this.activeFilePath))) {
         scanned.unshift({
           name: path.basename(this.activeFilePath),
           relPath: path.basename(this.activeFilePath),
@@ -574,28 +716,26 @@ export class StudioSession {
         });
       }
     }
+    return scanned;
+  }
+
+  private async refreshSidebarFilesOnly(): Promise<void> {
+    if (this.isDisposed) return;
+    const scanned = this.scanCurrentRoot();
     this.postMessage({
       type: 'filesUpdated',
       files: scanned,
+      folderScanMode: this.folderScanMode,
+      openFiles: StudioSession.getOpenFilePaths(),
     });
   }
 
   private async pushWorkspaceState(): Promise<void> {
+    if (this.isDisposed) return;
     this.refreshWebviewOptions();
     this.setupRootWatcher();
     const rootDir = this.activeRootDir;
-    const scanned = rootDir && fs.existsSync(rootDir) ? scanMarkdownDir(rootDir) : [];
-
-    // Ensure activeFilePath appears in list even if outside activeRootDir
-    if (this.activeFilePath && fs.existsSync(this.activeFilePath)) {
-      if (!scanned.some((f) => isSameFsPath(f.fsPath, this.activeFilePath))) {
-        scanned.unshift({
-          name: path.basename(this.activeFilePath),
-          relPath: path.basename(this.activeFilePath),
-          fsPath: this.activeFilePath,
-        });
-      }
-    }
+    const scanned = this.scanCurrentRoot();
 
     const files = scanned.map((item) => ({
       name: item.name,
@@ -616,7 +756,7 @@ export class StudioSession {
       const openDoc = vscode.workspace.textDocuments.find(
         (d) => isSameFsPath(d.uri.fsPath, selectedPath)
       );
-      activeContent = draftText ?? (openDoc ? openDoc.getText() : fs.readFileSync(selectedPath, 'utf8'));
+      activeContent = draftText ?? (openDoc ? openDoc.getText() : (safeReadFileUtf8(selectedPath) ?? ''));
       activeDirty = Boolean(draftText !== undefined || openDoc?.isDirty);
       baseUri = this.panel.webview.asWebviewUri(vscode.Uri.file(path.dirname(selectedPath))).toString();
     }
@@ -624,9 +764,11 @@ export class StudioSession {
     this.postMessage({
       type: 'initState',
       lang: this.uiLang,
+      folderScanMode: this.folderScanMode,
       rootDir: rootDir || '',
       rootName: rootDir ? path.basename(rootDir) : 'Workspace',
       files,
+      openFiles: StudioSession.getOpenFilePaths(),
       pdfConfig: readPdfExportConfig(),
       activeFile: selectedPath
         ? {
@@ -639,6 +781,7 @@ export class StudioSession {
         }
         : null,
     });
+    StudioSession.broadcastOpenFiles();
   }
 
   private buildWebviewHtml(): string {
@@ -720,6 +863,10 @@ export class StudioSession {
         </button>
       </div>
 
+      <button id="btnFind" class="btn btn-icon" data-i18n-title="findBtnTitle">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+
       <button id="btnToggleMinimap" class="btn btn-icon active" data-i18n-title="toggleMinimapTitle">
         <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><rect x="13" y="6" width="5" height="6"/><line x1="6" y1="7" x2="10" y2="7"/><line x1="6" y1="11" x2="10" y2="11"/><line x1="6" y1="15" x2="18" y2="15"/></svg>
       </button>
@@ -742,11 +889,41 @@ export class StudioSession {
         <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
       </button>
 
-      <select id="langSelect" class="lang-select" aria-label="Language">
-        <option value="vi">Tiếng Việt</option>
-        <option value="en">English</option>
-        <option value="ja">Japanese</option>
-      </select>
+      <div id="langDropdown" class="lang-dropdown">
+        <button id="langBtn" type="button" class="lang-select-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+          <span id="langBtnFlag" class="lang-flag-slot"></span>
+          <span id="langBtnLabel">English</span>
+          <svg class="lang-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>
+        </button>
+        <div id="langMenu" class="lang-menu hidden" role="listbox" aria-label="Language">
+          <button type="button" class="lang-option" role="option" data-lang="vi" aria-selected="false">
+            <svg class="lang-flag" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#da251d"/>
+              <polygon points="12,3.2 13.3,7.1 17.4,7.1 14.1,9.5 15.3,13.4 12,11 8.7,13.4 9.9,9.5 6.6,7.1 10.7,7.1" fill="#ffeb00"/>
+            </svg>
+            <span class="lang-option-label">Tiếng Việt</span>
+            <span class="lang-option-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="lang-option" role="option" data-lang="en" aria-selected="false">
+            <svg class="lang-flag lang-globe" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--accent-text)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.5"/>
+              <ellipse cx="12" cy="12" rx="4.2" ry="9.5"/>
+              <line x1="2.5" y1="12" x2="21.5" y2="12"/>
+              <path d="M4.2 7.5h15.6M4.2 16.5h15.6"/>
+            </svg>
+            <span class="lang-option-label">English</span>
+            <span class="lang-option-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="lang-option" role="option" data-lang="ja" aria-selected="false">
+            <svg class="lang-flag" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#ffffff"/>
+              <circle cx="12" cy="8" r="4.6" fill="#bc002d"/>
+            </svg>
+            <span class="lang-option-label">Japanese</span>
+            <span class="lang-option-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </div>
 
       <span class="tb-sep"></span>
 
@@ -778,6 +955,10 @@ export class StudioSession {
             </button>
           </div>
         </div>
+        <div class="scan-mode-bar" role="tablist" aria-label="Folder scan mode">
+          <button id="btnScanCurrent" type="button" class="scan-mode-btn" data-scan-mode="current" data-i18n="scanModeCurrent" data-i18n-title="scanModeCurrentTitle">Current folder</button>
+          <button id="btnScanFlat" type="button" class="scan-mode-btn active" data-scan-mode="flat" data-i18n="scanModeFlat" data-i18n-title="scanModeFlatTitle">Flat all</button>
+        </div>
         <div class="panel-search">
           <svg class="ico ico-sm search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="fileSearchInput" type="search" data-i18n-placeholder="searchFilesPlaceholder" placeholder="Filter files..." />
@@ -791,6 +972,52 @@ export class StudioSession {
 
     <main class="stage">
       <div class="panes">
+        <div id="findWidget" class="find-widget hidden" role="region" aria-label="Find and Replace">
+          <button id="btnToggleReplace" type="button" class="find-expand-btn" data-i18n-title="findToggleReplaceTitle" aria-expanded="false">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>
+          </button>
+          <div class="find-rows">
+            <div class="find-row">
+              <div class="find-input-box" id="findInputBox">
+                <input id="findInput" type="text" spellcheck="false" autocomplete="off" data-i18n-placeholder="findPlaceholder" placeholder="Find" />
+                <div class="find-input-toggles">
+                  <button id="btnFindCase" type="button" class="find-toggle-btn" data-i18n-title="findCaseTitle" aria-pressed="false">Aa</button>
+                  <button id="btnFindWord" type="button" class="find-toggle-btn" data-i18n-title="findWordTitle" aria-pressed="false"><span class="word-ico">ab</span></button>
+                  <button id="btnFindRegex" type="button" class="find-toggle-btn" data-i18n-title="findRegexTitle" aria-pressed="false">.*</button>
+                </div>
+              </div>
+              <span id="findMatchesCount" class="find-matches-count"></span>
+              <div class="find-nav-actions">
+                <button id="btnFindPrev" type="button" class="find-action-btn" data-i18n-title="findPrevTitle">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+                <button id="btnFindNext" type="button" class="find-action-btn" data-i18n-title="findNextTitle">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                </button>
+                <button id="btnFindClose" type="button" class="find-action-btn" data-i18n-title="findCloseTitle">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="replaceRow" class="find-row replace-row hidden">
+              <div class="find-input-box" id="replaceInputBox">
+                <input id="replaceInput" type="text" spellcheck="false" autocomplete="off" data-i18n-placeholder="replacePlaceholder" placeholder="Replace" />
+                <div class="find-input-toggles">
+                  <button id="btnPreserveCase" type="button" class="find-toggle-btn" data-i18n-title="findPreserveCaseTitle" aria-pressed="false">AB</button>
+                </div>
+              </div>
+              <div class="find-replace-actions">
+                <button id="btnReplaceOne" type="button" class="find-action-btn" data-i18n-title="replaceOneTitle">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M4 7h11a4 4 0 0 1 0 8H9"/><polyline points="12 12 9 15 12 18"/></svg>
+                </button>
+                <button id="btnReplaceAll" type="button" class="find-action-btn" data-i18n-title="replaceAllTitle">
+                  <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M4 5h10a3 3 0 0 1 0 6H9"/><polyline points="11 8 8 11 11 14"/><path d="M4 19h16"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="findErrorMsg" class="find-error-msg hidden"></div>
+          </div>
+        </div>
         <section id="editorPane" class="editor-pane hidden">
           <div class="editor-toolbar">
             <button class="ed-btn" data-md="h1" title="Heading 1">H1</button>
@@ -813,7 +1040,10 @@ export class StudioSession {
               <span data-i18n="syncScroll">Sync scroll</span>
             </label>
           </div>
-          <textarea id="editorTextarea" class="editor-textarea" spellcheck="false" data-i18n-placeholder="editorPlaceholder" placeholder="Write Markdown here..."></textarea>
+          <div class="editor-body-wrap">
+            <div id="editorBackdrop" class="editor-backdrop" aria-hidden="true"></div>
+            <textarea id="editorTextarea" class="editor-textarea" spellcheck="false" data-i18n-placeholder="editorPlaceholder" placeholder="Write Markdown here..."></textarea>
+          </div>
         </section>
 
         <div id="previewWrap" class="preview-wrap">
@@ -858,6 +1088,10 @@ export class StudioSession {
               <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
+        </div>
+        <div class="scan-mode-bar" role="tablist" aria-label="Folder scan mode">
+          <button id="btnScanCurrent" type="button" class="scan-mode-btn" data-scan-mode="current" data-i18n="scanModeCurrent" data-i18n-title="scanModeCurrentTitle">Current folder</button>
+          <button id="btnScanFlat" type="button" class="scan-mode-btn active" data-scan-mode="flat" data-i18n="scanModeFlat" data-i18n-title="scanModeFlatTitle">Flat all</button>
         </div>
         <div class="panel-search">
           <svg class="ico ico-sm search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1013,18 +1247,23 @@ export class StudioSession {
   }
 
   public dispose(): void {
+    if (this.isDisposed) return;
+    this.isDisposed = true;
+    StudioSession.instances.delete(this);
     if (this.fsRefreshTimer) {
       clearTimeout(this.fsRefreshTimer);
       this.fsRefreshTimer = null;
     }
-    this.fsWatcher?.dispose();
-    this.fsWatcher = null;
+    this.disposeWatcher();
+    this.latestDraftByPath.clear();
     this.onActiveChanged?.(this, false);
     for (const d of this.disposables) {
       d.dispose();
     }
     this.disposables = [];
+    this.messageQueue = Promise.resolve();
     this.onDisposeCallback();
+    StudioSession.broadcastOpenFiles();
   }
 }
 

@@ -11,9 +11,10 @@
 [![Mermaid](https://img.shields.io/badge/Mermaid-v11%20Offline-FF3670?style=flat-square)](https://mermaid.js.org/)
 [![Marked](https://img.shields.io/badge/Marked-v12%20Offline-222222?style=flat-square)](https://marked.js.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-1.1.0-388BFD?style=flat-square)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20VI-10B981?style=flat-square)](#%E5%A4%9A%E8%A8%80%E8%AA%9E-ui)
 
-[English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md)
+[English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [リリースノート (Release Notes)](CHANGELOG.md)
 
 </div>
 
@@ -52,14 +53,19 @@
 
 ### 1. フラット・ダークモード エンジニアリング UI
 - **Preview · Split · Edit** の3モード表示と **同期スクロール**（`Sync scroll`）に対応。
+- **VS Code 風 検索 & 置換（`Ctrl+F` / `Ctrl+H`）**：Preview / Split / Edit の全モードで動作（Preview モードでも表示モードを強制切替せずに置換可能）。大文字/小文字区別（`Alt+C`）、単語単位（`Alt+W`）、正規表現（`Alt+R`、`$1`–`$99` キャプチャグループ展開対応）、大文字小文字保持（`Alt+P`）、エディタ/プレビュー同時ハイライト、Minimap 位置表示、入力中のスクロール抑制、`Ctrl+Z` 元に戻すに対応。
 - **Markdown & Mermaid ツールバー**：`H1`–`H3`、太字、斜体、インラインコード、コードブロック、リスト、タスクリスト、引用、表、Mermaid テンプレートをワンクリック挿入。
 - **GitHub Flavored Markdown & Alerts**：`[!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]`、`[!CAUTION]` コールアウトとワンクリックの **Copy Code** ボタンに対応。
 - **フォーカスモード（Focus Mode）**：左右のサイドバーを非表示にして執筆・閲覧に集中できます。
 
 ### 2. ナビゲーション・Outline・ライブ Minimap
-- **Local Files サイドバー（`Ctrl+B`）**：フォルダ内の Markdown ファイルを検索・絞り込み、テンプレートから新規 `.md` ファイルを作成、または VS Code 標準エディタで生テキストを開くことができます。
+- **Local Files サイドバー（`Ctrl+B`）**：
+  - **現在のフォルダ（`Current folder`）** と **すべて平坦化（`Flat all`）** の2種類のスキャンモードをワンクリック切替。
+  - ファイルをクリックすると現在のタブで開き、未開のファイルにホバーすると表示される **`MD-TAB`** ボタンで新しいタブに開けます（1ファイル1タブ原則）。
+  - テンプレートから新規 `.md` ファイル作成や VS Code 標準エディタでの表示にも対応。
+- **`MD-tab` & `MD-win` アクション**：エディタタイトルバーおよび右クリックメニューから、カスタムエディタタブで開く **`MD-tab`** とフローティングウィンドウへ切り離す **`MD-win`** を利用できます。
 - **Outline スクロールスパイ（`Ctrl+Shift+O`）**：見出しツリーのリアルタイム検索と、スクロール位置に応じたアクティブセクションの追従ハイライト。
-- **ライブ Document Minimap（`M`）**：プレビュー内に Canvas 描画のミニマップを表示し、クリック／ドラッグで任意位置へ高速移動できます。
+- **ライブ Document Minimap（`M`）**：プレビュー内に Canvas 描画のミニマップを表示し、検索一致位置のマーカー表示やクリック／ドラッグによる高速移動に対応します。
 
 ### 3. 高精度ズーム & インタラクティブ図ビューア
 - **ウォーターカラム Zoom レール（10%–500%）**：プレビュー右側に配置された縦型ズームゲージ。上部バーの `− / 100% / +` やショートカット（`Ctrl+=` / `Ctrl+-` / `Ctrl+0`）と双方向同期します。
@@ -75,7 +81,7 @@
 - **印刷用スタンドアロン HTML 出力**：ブラウザ閲覧やアーカイブ用の自己完結型 HTML ファイルを書き出せます。
 
 ### 5. 多言語 UI
-上部バーから **English（`en`）**、**日本語（`ja`）**、**Tiếng Việt（`vi`）** を即時切替可能。VS Code の表示言語に応じた自動判定（`mdStudio.defaultLanguage = "auto"`）にも対応しています。
+アイコン付きカスタムドロップダウン（**English（`en`）** は地球アイコン、**Tiếng Việt（`vi`）**・**日本語（`ja`）** は国旗アイコン）から即時切替可能。VS Code の表示言語に応じた自動判定（`mdStudio.defaultLanguage = "auto"`）にも対応しています。
 
 ---
 
@@ -86,7 +92,7 @@
 2. VS Code の **拡張機能** ビュー（`Ctrl+Shift+X`）を開き、`...`（ビューとその他の操作）→ **VSIX からのインストール...** を選択してダウンロードした `.vsix` を指定します。
    - CLI からインストールする場合：
      ```bash
-     code --install-extension md-studio-1.0.0.vsix
+     code --install-extension md-studio-1.1.0.vsix
      ```
 
 ### 方法 2: ソースからビルド（開発者向け）
@@ -118,9 +124,11 @@ npm run package
 
 | コマンド ID | 表示タイトル | 実行場所 |
 | :--- | :--- | :--- |
-| `mdStudio.openFile` | `MD Studio: Open Preview & Editor Studio` | エディタタイトルバー、エディタ右クリックメニュー、エクスプローラー `.md` 右クリック、コマンドパレット |
+| `mdStudio.openInTab` | `MD Studio: Open in New Tab (MD-tab)` | エディタタイトルバー、タブ右クリック、エディタ右クリック、エクスプローラー `.md` 右クリック、コマンドパレット |
+| `mdStudio.openInWindow` | `MD Studio: Open in New Window (MD-win)` | エディタタイトルバー、タブ右クリック、エディタ右クリック、エクスプローラー `.md` 右クリック、コマンドパレット |
+| `mdStudio.openFile` | `MD Studio: Open Preview & Editor Studio` | コマンドパレット |
 | `mdStudio.openFolder` | `MD Studio: Open Folder in Studio` | エクスプローラーフォルダ右クリック、コマンドパレット |
-| `mdStudio.exportPdf` | `MD Studio: Export Markdown to PDF` | エディタタイトルバー、エディタ右クリックメニュー、エクスプローラー `.md` 右クリック、コマンドパレット |
+| `mdStudio.exportPdf` | `MD Studio: Export Markdown to PDF` | エディタタイトルバー、エディタ右クリック、エクスプローラー `.md` 右クリック、コマンドパレット |
 | `mdStudio.exportHtml` | `MD Studio: Export Print-Ready HTML` | コマンドパレット |
 | `mdStudio.editor` | カスタムエディタ（`*.md`, `*.markdown`） | ファイルを右クリック → **次で開く...** → **MD Studio** |
 
@@ -130,6 +138,12 @@ npm run package
 
 | Windows / Linux | macOS | 動作 |
 | :--- | :--- | :--- |
+| `Ctrl+F` | `Cmd+F` | 検索バーを開く *（選択中テキストを自動入力）* |
+| `Ctrl+H` | `Cmd+H` | 検索・置換バーを開く |
+| `Enter` / `F3` | `Enter` / `F3` | 次の一致へ移動 |
+| `Shift+Enter` / `Shift+F3` | `Shift+Enter` / `Shift+F3` | 前の一致へ移動 |
+| `Ctrl+Alt+Enter` | `Cmd+Alt+Enter` | すべて置換 *（置換入力欄内）* |
+| `Alt+C` / `Alt+W` / `Alt+R` / `Alt+P` | `Alt+C` / `Alt+W` / `Alt+R` / `Alt+P` | 大文字小文字区別 / 単語単位 / 正規表現 / 大文字小文字保持 切替 |
 | `Ctrl+S` | `Cmd+S` | 現在の Markdown ファイルを保存 |
 | `Ctrl+Alt+P` | `Cmd+Alt+P` | Markdown を PDF に出力 |
 | `Ctrl+B` | `Cmd+B` | Local Files サイドバーの表示切替 *（エディタ入力欄外）* |
@@ -137,7 +151,7 @@ npm run package
 | `M` | `M` | Document Minimap の表示切替 *（入力欄・モーダル外）* |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `Cmd+=` / `Cmd+-` / `Cmd+0` | 拡大 / 縮小 / 100% リセット |
 | `Tab` | `Tab` | Markdown エディタ内でスペース2つを挿入 |
-| `Esc` | `Esc` | 図ビューアまたは PDF 出力設定モーダルを閉じる |
+| `Esc` | `Esc` | 検索バー、図ビューア、または PDF 設定モーダルを閉じる |
 
 ---
 
@@ -148,6 +162,7 @@ npm run package
 | 設定キー | 型 | デフォルト | 説明 |
 | :--- | :--- | :--- | :--- |
 | `mdStudio.defaultLanguage` | `"auto" \| "en" \| "ja" \| "vi"` | `"auto"` | デフォルト UI 言語（`auto` は VS Code の言語に追従） |
+| `mdStudio.folderScanMode` | `"current" \| "flat"` | `"flat"` | Local Files スキャンモード（`current` = 現在フォルダのみ、`flat` = サブフォルダ含む平坦化） |
 | `mdStudio.pdfTheme` | `"light" \| "dark"` | `"light"` | PDF 出力テーマ（印刷向け `light` / Studio 風 `dark`） |
 | `mdStudio.pdfFormat` | `"A4" \| "Letter" \| "Legal"` | `"A4"` | 出力 PDF の用紙サイズ |
 | `mdStudio.pdfMarginMm` | `number`（`0`–`40`） | `14` | ページ余白（mm） |
@@ -173,6 +188,7 @@ md-studio-vscode/
 ├── src/
 │   ├── extension.ts        # 拡張機能のエントリポイント、コマンド登録、セッション管理
 │   ├── studioProvider.ts   # Webview HTML シェル、CustomTextEditorProvider、ファイル IPC
+│   ├── markdownScanner.ts  # 現在フォルダ／再帰平坦化 Markdown スキャナ
 │   ├── pdfExporter.ts      # ヘッドレス Edge/Chrome 起動 & 2パス CDP PDF 生成
 │   ├── cdpClient.ts        # ゼロ依存の Chrome DevTools Protocol WebSocket クライアント
 │   ├── printHtml.ts        # 印刷用オフライン HTML & 1ページ目目次ビルダー
@@ -181,12 +197,14 @@ md-studio-vscode/
 │   ├── hostI18n.ts         # ホスト側 EN / JA / VI ローカライズ文字列
 │   └── pathUtils.ts        # クロスプラットフォームのパス正規化ユーティリティ
 ├── media/
-│   ├── studio.js           # Webview コントローラ（marked, mermaid, minimap, zoom, modal）
+│   ├── studio.js           # Webview コントローラ（marked, mermaid, 検索/置換, minimap, zoom）
 │   ├── studio.css          # ダークモード・フラットエンジニアリング用 CSS
+│   ├── md-*.svg            # ライト／ダーク用コマンドアイコン（MD, MD-tab, MD-win）
 │   └── icon.png            # 拡張機能アイコン
 ├── scripts/
 │   ├── build.mjs           # marked / mermaid のコピーおよび tsc コンパイル
 │   └── test.mjs            # 構文・単体・実ブラウザによる PDF 出力 E2E テスト
+├── CHANGELOG.md            # バージョン別リリースノート
 ├── package.json
 ├── tsconfig.json
 └── .vscodeignore

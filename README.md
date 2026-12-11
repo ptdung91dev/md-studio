@@ -11,9 +11,10 @@
 [![Mermaid](https://img.shields.io/badge/Mermaid-v11%20Offline-FF3670?style=flat-square)](https://mermaid.js.org/)
 [![Marked](https://img.shields.io/badge/Marked-v12%20Offline-222222?style=flat-square)](https://marked.js.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-1.1.0-388BFD?style=flat-square)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20VI-10B981?style=flat-square)](#multilingual-interface)
 
-[English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md)
+[English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [Release Notes](CHANGELOG.md)
 
 </div>
 
@@ -52,14 +53,19 @@ Standard Markdown previews fall short when working with architecture specs, Merm
 
 ### 1. Flat Dark-Mode Engineering Workspace
 - **Preview · Split · Edit** modes with optional **Synchronized Scrolling** (`Sync scroll`).
+- **VS Code-Style Find & Replace (`Ctrl+F` / `Ctrl+H`)**: Works across Preview, Split, and Edit modes without forcing view-mode switches; supports **Match Case** (`Alt+C`), **Whole Word** (`Alt+W`), **Regex** (`Alt+R` with `$1`–`$99` capture groups), **Preserve Case** (`Alt+P`), synchronized editor/preview highlights, Minimap match ticks, non-jumping typing, and `Ctrl+Z` undo.
 - **Markdown & Mermaid Snippet Toolbar**: One-click insertion for `H1`–`H3`, Bold, Italic, inline code, code blocks, lists, task lists, blockquotes, tables, and Mermaid diagrams.
 - **GitHub Flavored Markdown & Alerts**: Supports `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and `[!CAUTION]` callouts plus one-click **Copy Code** buttons.
 - **Focus Mode**: Hides surrounding sidebars for distraction-free reading and writing.
 
 ### 2. Navigation, Outline & Live Minimap
-- **Collapsible Local Files Sidebar (`Ctrl+B`)**: Browse and filter Markdown files inside the active folder, create new `.md` files from a template, or open raw text in VS Code's native editor.
+- **Collapsible Local Files Sidebar (`Ctrl+B`)**:
+  - Toggle between **Current folder** (top-level `.md`/`.markdown` files only) and **Flat all** (recursive flatten across subfolders).
+  - Click a file to open it in the current tab, or hover an unopened file and click **`MD-TAB`** to open it in a dedicated tab (one tab per file).
+  - Create new `.md` files from a template or open raw text in VS Code's native editor.
+- **`MD-tab` & `MD-win` Quick Launchers**: Distinct `MD-tab` (open in Custom Editor tab) and `MD-win` (detach into a floating VS Code/Antigravity window) buttons on editor title bars and right-click context menus.
 - **Outline Scroll-Spy (`Ctrl+Shift+O`)**: Live heading tree with instant search filtering and active-section tracking as you scroll.
-- **Live Document Minimap (`M`)**: Real-time canvas-rendered block minimap inside the preview pane with clickable/draggable viewport scrubbing.
+- **Live Document Minimap (`M`)**: Real-time canvas-rendered block minimap inside the preview pane with search match indicators and clickable/draggable viewport scrubbing.
 
 ### 3. Precision Zoom & Interactive Diagram Viewer
 - **Water-Column Zoom Rail (10%–500%)**: Floating inside-right vertical zoom gauge synced with the topbar `− / 100% / +` strip and keyboard shortcuts (`Ctrl+=`, `Ctrl+-`, `Ctrl+0`).
@@ -75,7 +81,7 @@ Standard Markdown previews fall short when working with architecture specs, Merm
 - **Standalone Print-Ready HTML**: Export self-contained HTML files ready for browser viewing or archiving.
 
 ### 5. Multilingual Interface
-Instant topbar language switcher supporting **English (`en`)**, **日本語 (`ja`)**, and **Tiếng Việt (`vi`)**, or automatic detection from VS Code's display language (`mdStudio.defaultLanguage = "auto"`).
+Icon-equipped topbar dropdown (Globe for **English (`en`)**, country flags for **Tiếng Việt (`vi`)** and **日本語 (`ja`)**), or automatic detection from VS Code's display language (`mdStudio.defaultLanguage = "auto"`).
 
 ---
 
@@ -86,7 +92,7 @@ Instant topbar language switcher supporting **English (`en`)**, **日本語 (`ja
 2. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`), click `...` (Views and More Actions) → **Install from VSIX...**, and select the downloaded `.vsix` file.
    - Or install via CLI:
      ```bash
-     code --install-extension md-studio-1.0.0.vsix
+     code --install-extension md-studio-1.1.0.vsix
      ```
 
 ### Option B: Build from Source (For Developers)
@@ -118,7 +124,9 @@ To test in VS Code while developing, open the folder in VS Code and press `F5` (
 
 | Command | Title | Access |
 | :--- | :--- | :--- |
-| `mdStudio.openFile` | `MD Studio: Open Preview & Editor Studio` | Editor title bar, Editor context menu, Explorer `.md` context menu, Command Palette |
+| `mdStudio.openInTab` | `MD Studio: Open in New Tab (MD-tab)` | Editor title bar, Tab title context menu, Editor context menu, Explorer `.md` context menu, Command Palette |
+| `mdStudio.openInWindow` | `MD Studio: Open in New Window (MD-win)` | Editor title bar, Tab title context menu, Editor context menu, Explorer `.md` context menu, Command Palette |
+| `mdStudio.openFile` | `MD Studio: Open Preview & Editor Studio` | Command Palette |
 | `mdStudio.openFolder` | `MD Studio: Open Folder in Studio` | Explorer folder context menu, Command Palette |
 | `mdStudio.exportPdf` | `MD Studio: Export Markdown to PDF` | Editor title bar, Editor context menu, Explorer `.md` context menu, Command Palette |
 | `mdStudio.exportHtml` | `MD Studio: Export Print-Ready HTML` | Command Palette |
@@ -130,6 +138,12 @@ To test in VS Code while developing, open the folder in VS Code and press `F5` (
 
 | Shortcut (Windows/Linux) | Shortcut (macOS) | Action |
 | :--- | :--- | :--- |
+| `Ctrl+F` | `Cmd+F` | Open Find bar *(seeds from current selection)* |
+| `Ctrl+H` | `Cmd+H` | Open Find & Replace bar |
+| `Enter` / `F3` | `Enter` / `F3` | Jump to Next Match *(in Find input / global)* |
+| `Shift+Enter` / `Shift+F3` | `Shift+Enter` / `Shift+F3` | Jump to Previous Match |
+| `Ctrl+Alt+Enter` | `Cmd+Alt+Enter` | Replace All *(in Replace input)* |
+| `Alt+C` / `Alt+W` / `Alt+R` / `Alt+P` | `Alt+C` / `Alt+W` / `Alt+R` / `Alt+P` | Toggle Match Case / Whole Word / Regex / Preserve Case |
 | `Ctrl+S` | `Cmd+S` | Save current Markdown file |
 | `Ctrl+Alt+P` | `Cmd+Alt+P` | Export Markdown to PDF |
 | `Ctrl+B` | `Cmd+B` | Toggle Local Files sidebar *(outside textarea)* |
@@ -137,7 +151,7 @@ To test in VS Code while developing, open the folder in VS Code and press `F5` (
 | `M` | `M` | Toggle Live Document Minimap *(outside inputs/modals)* |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `Cmd+=` / `Cmd+-` / `Cmd+0` | Zoom In / Zoom Out / Reset 100% |
 | `Tab` | `Tab` | Insert 2 spaces inside the Markdown editor |
-| `Esc` | `Esc` | Close Diagram Viewer or PDF Settings modal |
+| `Esc` | `Esc` | Close Find bar, Diagram Viewer, or PDF Settings modal |
 
 ---
 
@@ -148,6 +162,7 @@ All settings are under the `mdStudio.*` namespace (and PDF layout options can al
 | Setting | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `mdStudio.defaultLanguage` | `"auto" \| "en" \| "ja" \| "vi"` | `"auto"` | Default UI language (`auto` follows VS Code's language) |
+| `mdStudio.folderScanMode` | `"current" \| "flat"` | `"flat"` | Default Local Files scan mode (`current` = current folder only, `flat` = flatten subfolders) |
 | `mdStudio.pdfTheme` | `"light" \| "dark"` | `"light"` | PDF paper theme (`light` for printing, `dark` for Studio style) |
 | `mdStudio.pdfFormat` | `"A4" \| "Letter" \| "Legal"` | `"A4"` | Paper format for exported PDFs |
 | `mdStudio.pdfMarginMm` | `number` (`0`–`40`) | `14` | Page margin in millimeters |
@@ -173,6 +188,7 @@ md-studio-vscode/
 ├── src/
 │   ├── extension.ts        # Extension activation, commands, standalone & custom editor sessions
 │   ├── studioProvider.ts   # Webview HTML shell, CustomTextEditorProvider, workspace file IPC
+│   ├── markdownScanner.ts  # Current-folder vs recursive flat Markdown file scanner
 │   ├── pdfExporter.ts      # Headless Edge/Chrome launcher & two-pass CDP PDF generator
 │   ├── cdpClient.ts        # Zero-dependency Chrome DevTools Protocol WebSocket client
 │   ├── printHtml.ts        # Offline print-ready HTML & Page 1 TOC builder
@@ -181,12 +197,14 @@ md-studio-vscode/
 │   ├── hostI18n.ts         # Host-side EN / JA / VI localized messages
 │   └── pathUtils.ts        # Cross-platform path normalization helpers
 ├── media/
-│   ├── studio.js           # Webview controller (marked, mermaid, minimap, zoom rail, modals)
+│   ├── studio.js           # Webview controller (marked, mermaid, find/replace, minimap, zoom rail)
 │   ├── studio.css          # Dark-mode flat engineering stylesheet
+│   ├── md-*.svg            # Light/dark toolbar & menu icons (MD, MD-tab, MD-win)
 │   └── icon.png            # Extension icon
 ├── scripts/
 │   ├── build.mjs           # Copies marked & mermaid vendor bundles + runs tsc
 │   └── test.mjs            # Syntax, unit, and real headless-browser E2E PDF tests
+├── CHANGELOG.md            # Release notes for all versions
 ├── package.json
 ├── tsconfig.json
 └── .vscodeignore

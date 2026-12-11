@@ -26,9 +26,19 @@ function resolveTargetMarkdownFromArgs(resourceUri?: vscode.Uri): {
       const openDoc = vscode.workspace.textDocuments.find(
         (d) => isSameFsPath(d.uri.fsPath, resourceUri.fsPath)
       );
+      let markdown = '';
+      if (openDoc) {
+        markdown = openDoc.getText();
+      } else {
+        try {
+          markdown = fs.readFileSync(resourceUri.fsPath, 'utf8');
+        } catch {
+          return {};
+        }
+      }
       return {
         filePath: resourceUri.fsPath,
-        markdown: openDoc ? openDoc.getText() : fs.readFileSync(resourceUri.fsPath, 'utf8'),
+        markdown,
         title: path.basename(resourceUri.fsPath),
       };
     }
@@ -51,6 +61,83 @@ function resolveTargetMarkdownFromArgs(resourceUri?: vscode.Uri): {
   }
 
   return {};
+}
+
+async function resolveTargetMarkdownUri(
+  context: vscode.ExtensionContext,
+  resourceUri?: vscode.Uri
+): Promise<vscode.Uri | null> {
+  if (resourceUri && resourceUri.fsPath && fs.existsSync(resourceUri.fsPath)) {
+    const stat = fs.statSync(resourceUri.fsPath);
+    if (stat.isFile()) {
+      return resourceUri;
+    }
+  }
+
+  const activeEditor = vscode.window.activeTextEditor;
+  if (activeEditor && /\.(md|markdown)$/i.test(activeEditor.document.fileName)) {
+    return activeEditor.document.uri;
+  }
+
+  const activeTabInput = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  if (
+    activeTabInput instanceof vscode.TabInputCustom &&
+    activeTabInput.viewType === MdStudioCustomEditorProvider.viewType
+  ) {
+    return activeTabInput.uri;
+  }
+
+  const studioPath =
+    activeStudioSession?.getCurrentExportPayload()?.filePath ??
+    standaloneSession?.getCurrentExportPayload()?.filePath;
+  if (studioPath && fs.existsSync(studioPath)) {
+    return vscode.Uri.file(studioPath);
+  }
+
+  const s = getHostStrings(getActiveLang(context));
+  const picked = await vscode.window.showOpenDialog({
+    canSelectFolders: false,
+    canSelectFiles: true,
+    canSelectMany: false,
+    filters: { Markdown: ['md', 'markdown'] },
+    openLabel: s.openFileLabel,
+  });
+  return picked?.[0] ?? null;
+}
+
+function isCustomTabActiveForUri(uri: vscode.Uri): boolean {
+  const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
+  if (!activeTab) return false;
+  const input = activeTab.input;
+  if (input instanceof vscode.TabInputCustom) {
+    return (
+      input.viewType === MdStudioCustomEditorProvider.viewType &&
+      isSameFsPath(input.uri.fsPath, uri.fsPath)
+    );
+  }
+  return false;
+}
+
+async function openUriInStudioCustomTab(uri: vscode.Uri): Promise<void> {
+  let targetColumn: vscode.ViewColumn = vscode.ViewColumn.Active;
+  for (const group of vscode.window.tabGroups.all) {
+    const existing = group.tabs.find(
+      (tab) =>
+        tab.input instanceof vscode.TabInputCustom &&
+        tab.input.viewType === MdStudioCustomEditorProvider.viewType &&
+        isSameFsPath(tab.input.uri.fsPath, uri.fsPath)
+    );
+    if (existing) {
+      targetColumn = group.viewColumn;
+      break;
+    }
+  }
+  await vscode.commands.executeCommand(
+    'vscode.openWith',
+    uri,
+    MdStudioCustomEditorProvider.viewType,
+    targetColumn
+  );
 }
 
 function getActiveLang(context: vscode.ExtensionContext): SupportedLang {
@@ -237,7 +324,10 @@ export function activate(context: vscode.ExtensionContext): void {
         webviewOptions: { retainContextWhenHidden: true },
         supportsMultipleEditorsPerDocument: false,
       }
-    )
+    ),
+    vscode.window.tabGroups.onDidChangeTabs(() => {
+      StudioSession.broadcastOpenFiles();
+    })
   );
 
   context.subscriptions.push(
@@ -247,6 +337,36 @@ export function activate(context: vscode.ExtensionContext): void {
         ? path.dirname(target.filePath)
         : vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
       openOrReuseStudio(context, target.filePath, rootDir);
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('mdStudio.openInTab', async (resourceUri?: vscode.Uri) => {
+      const targetUri = await resolveTargetMarkdownUri(context, resourceUri);
+      if (!targetUri) return;
+      await openUriInStudioCustomTab(targetUri);
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('mdStudio.openInWindow', async (resourceUri?: vscode.Uri) => {
+      const targetUri = await resolveTargetMarkdownUri(context, resourceUri);
+      if (!targetUri) return;
+      await openUriInStudioCustomTab(targetUri);
+      const deadline = Date.now() + 2000;
+      while (!isCustomTabActiveForUri(targetUri) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
+      if (!isCustomTabActiveForUri(targetUri)) {
+        return;
+      }
+      try {
+        await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+      } catch (err) {
+        const s = getHostStrings(getActiveLang(context));
+        const msg = err instanceof Error ? err.message : String(err);
+        vscode.window.showWarningMessage(s.moveWindowFailed(msg));
+      }
     })
   );
 

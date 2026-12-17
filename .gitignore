@@ -7,9 +7,6 @@ dist/
 media/vendor/
 *.tsbuildinfo
 
-# Packaged extension bundles
-*.vsix
-
 # VS Code test & local caches
 .vscode-test/
 .eslintcache

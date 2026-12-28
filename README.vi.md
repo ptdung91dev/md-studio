@@ -11,7 +11,7 @@
 [![Mermaid](https://img.shields.io/badge/Mermaid-v11%20Offline-FF3670?style=flat-square)](https://mermaid.js.org/)
 [![Marked](https://img.shields.io/badge/Marked-v12%20Offline-222222?style=flat-square)](https://marked.js.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.1.0-388BFD?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.1.1-388BFD?style=flat-square)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20VI-10B981?style=flat-square)](#giao-di%E1%BB%87n-%C4%91a-ng%C3%B4n-ng%E1%BB%AF)
 
 [English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [Ghi chú phát hành (Release Notes)](CHANGELOG.md)
@@ -64,7 +64,7 @@ Trình xem trước Markdown mặc định thường thiếu các công cụ chu
   - Click vào file `.md` để mở ngay trong tab hiện tại; hover vào file chưa mở sẽ hiện nút **`MD-TAB`** để mở ở tab mới (mỗi file chỉ mở tối đa 1 tab).
   - Tạo nhanh file `.md` mới từ mẫu có sẵn hoặc mở file gốc bằng trình soạn thảo mặc định của VS Code.
 - **Hai nút mở nhanh `MD-tab` & `MD-win`**: Xuất hiện trên thanh tiêu đề Editor và menu chuột phải (Explorer, Editor, tiêu đề Tab) để mở bằng Custom Editor trong tab mới (`MD-tab`) hoặc tách ra cửa sổ nổi độc lập (`MD-win`).
-- **Outline Scroll-Spy (`Ctrl+Shift+O`)**: Cây mục lục tiêu đề trực tiếp có ô tìm kiếm và tự động làm nổi bật mục đang đọc theo vị trí cuộn.
+- **Outline Scroll-Spy (`Ctrl+Shift+O`)**: Cây mục lục chuyên biệt cho tài liệu hiện tại, có ô lọc tiêu đề tức thì, cuộn dọc độc lập mượt mà với tài liệu dài và tự động cuộn theo mục đang đọc *(tạm dừng khi con trỏ nằm trong mục lục)*.
 - **Document Minimap trực tiếp (`M`)**: Bản đồ thu nhỏ cấu trúc văn bản vẽ trên canvas ngay trong khung xem trước, hiển thị cả vị trí kết quả tìm kiếm và hỗ trợ click/kéo để cuộn nhanh.
 
 ### 3. Zoom chính xác & Trình xem sơ đồ tương tác
@@ -88,11 +88,11 @@ Dropdown chọn ngôn ngữ có icon trực quan (icon quả địa cầu cho **
 ## Cài đặt
 
 ### Cách 1: Cài từ file `.vsix` build sẵn (Khuyên dùng cho người dùng)
-1. Tải file `md-studio-x.y.z.vsix` tại mục **Releases** của repository.
+1. Tải trực tiếp file [`md-studio-1.1.1.vsix`](md-studio-1.1.1.vsix) từ repository này (hoặc từ mục **Releases**).
 2. Trong VS Code, mở tab **Extensions** (`Ctrl+Shift+X`), nhấn biểu tượng `...` (Views and More Actions) → **Install from VSIX...**, sau đó chọn file `.vsix` vừa tải.
    - Hoặc cài qua dòng lệnh:
      ```bash
-     code --install-extension md-studio-1.1.0.vsix
+     code --install-extension md-studio-1.1.1.vsix
      ```
 
 ### Cách 2: Tự build từ mã nguồn (Dành cho nhà phát triển)
@@ -100,8 +100,8 @@ Dropdown chọn ngôn ngữ có icon trực quan (icon quả địa cầu cho **
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/<your-username>/md-studio-vscode.git
-cd md-studio-vscode
+git clone https://github.com/ptdung91dev/md-studio.git
+cd md-studio
 
 # 2. Cài đặt dependencies
 npm install
@@ -184,7 +184,7 @@ Tất cả cấu hình nằm trong nhóm `mdStudio.*` (các tùy chọn PDF cũn
 ## Kiến trúc dự án
 
 ```text
-md-studio-vscode/
+md-studio/
 ├── src/
 │   ├── extension.ts        # Điểm khởi chạy extension, đăng ký lệnh và quản lý phiên Studio
 │   ├── studioProvider.ts   # Khung HTML Webview, CustomTextEditorProvider, giao tiếp file workspace

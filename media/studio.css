@@ -118,6 +118,7 @@ svg.ico-sm { width: 13px; height: 13px; }
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overflow: clip;
 }
 
 /* ================= TOPBAR ================= */
@@ -425,6 +426,7 @@ svg.ico-sm { width: 13px; height: 13px; }
   display: flex;
   min-height: 0;
   overflow: hidden;
+  overflow: clip;
   position: relative;
 }
 
@@ -436,6 +438,7 @@ svg.ico-sm { width: 13px; height: 13px; }
   min-height: 0;
   flex-shrink: 0;
   overflow: hidden;
+  overflow: clip;
   transition: width 0.16s ease, opacity 0.14s ease, border-color 0.16s ease;
 }
 .sidebar {
@@ -591,13 +594,17 @@ svg.ico-sm { width: 13px; height: 13px; }
 /* Flat File List — Strict border-left Focus/Active */
 .file-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 4px 0;
   display: flex;
   flex-direction: column;
 }
 .file-item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -714,10 +721,16 @@ svg.ico-sm { width: 13px; height: 13px; }
 /* Flat Outline / TOC — Strict border-left Focus/Active */
 .toc-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 6px 0;
-  display: flex;
-  flex-direction: column;
+  display: block;
+}
+.file-list:hover::-webkit-scrollbar-thumb,
+.toc-list:hover::-webkit-scrollbar-thumb {
+  background: #3d4452;
 }
 .toc-item {
   display: block;

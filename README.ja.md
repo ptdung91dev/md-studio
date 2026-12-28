@@ -11,7 +11,7 @@
 [![Mermaid](https://img.shields.io/badge/Mermaid-v11%20Offline-FF3670?style=flat-square)](https://mermaid.js.org/)
 [![Marked](https://img.shields.io/badge/Marked-v12%20Offline-222222?style=flat-square)](https://marked.js.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.1.0-388BFD?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.1.1-388BFD?style=flat-square)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20VI-10B981?style=flat-square)](#%E5%A4%9A%E8%A8%80%E8%AA%9E-ui)
 
 [English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [リリースノート (Release Notes)](CHANGELOG.md)
@@ -64,7 +64,7 @@
   - ファイルをクリックすると現在のタブで開き、未開のファイルにホバーすると表示される **`MD-TAB`** ボタンで新しいタブに開けます（1ファイル1タブ原則）。
   - テンプレートから新規 `.md` ファイル作成や VS Code 標準エディタでの表示にも対応。
 - **`MD-tab` & `MD-win` アクション**：エディタタイトルバーおよび右クリックメニューから、カスタムエディタタブで開く **`MD-tab`** とフローティングウィンドウへ切り離す **`MD-win`** を利用できます。
-- **Outline スクロールスパイ（`Ctrl+Shift+O`）**：見出しツリーのリアルタイム検索と、スクロール位置に応じたアクティブセクションの追従ハイライト。
+- **Outline スクロールスパイ（`Ctrl+Shift+O`）**：現在のドキュメント専用の見出しツリー。リアルタイム検索、長文でも独立して滑らかにスクロールできるレイアウト、アクティブセクションへの自動追従スクロール*（ポインタが Outline 内にある間は一時停止）*に対応。
 - **ライブ Document Minimap（`M`）**：プレビュー内に Canvas 描画のミニマップを表示し、検索一致位置のマーカー表示やクリック／ドラッグによる高速移動に対応します。
 
 ### 3. 高精度ズーム & インタラクティブ図ビューア
@@ -88,11 +88,11 @@
 ## インストール
 
 ### 方法 1: ビルド済み `.vsix` からインストール（一般ユーザー向け推奨）
-1. リポジトリの **Releases** ページから `md-studio-x.y.z.vsix` をダウンロードします。
+1. このリポジトリから [`md-studio-1.1.1.vsix`](md-studio-1.1.1.vsix) を直接ダウンロードします（または **Releases** ページから取得）。
 2. VS Code の **拡張機能** ビュー（`Ctrl+Shift+X`）を開き、`...`（ビューとその他の操作）→ **VSIX からのインストール...** を選択してダウンロードした `.vsix` を指定します。
    - CLI からインストールする場合：
      ```bash
-     code --install-extension md-studio-1.1.0.vsix
+     code --install-extension md-studio-1.1.1.vsix
      ```
 
 ### 方法 2: ソースからビルド（開発者向け）
@@ -100,8 +100,8 @@
 
 ```bash
 # 1. リポジトリをクローン
-git clone https://github.com/<your-username>/md-studio-vscode.git
-cd md-studio-vscode
+git clone https://github.com/ptdung91dev/md-studio.git
+cd md-studio
 
 # 2. 依存パッケージをインストール
 npm install
@@ -184,7 +184,7 @@ npm run package
 ## プロジェクト構成
 
 ```text
-md-studio-vscode/
+md-studio/
 ├── src/
 │   ├── extension.ts        # 拡張機能のエントリポイント、コマンド登録、セッション管理
 │   ├── studioProvider.ts   # Webview HTML シェル、CustomTextEditorProvider、ファイル IPC

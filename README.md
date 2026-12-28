@@ -11,7 +11,7 @@
 [![Mermaid](https://img.shields.io/badge/Mermaid-v11%20Offline-FF3670?style=flat-square)](https://mermaid.js.org/)
 [![Marked](https://img.shields.io/badge/Marked-v12%20Offline-222222?style=flat-square)](https://marked.js.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.1.0-388BFD?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.1.1-388BFD?style=flat-square)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20VI-10B981?style=flat-square)](#multilingual-interface)
 
 [English](README.md) · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [Release Notes](CHANGELOG.md)
@@ -64,7 +64,7 @@ Standard Markdown previews fall short when working with architecture specs, Merm
   - Click a file to open it in the current tab, or hover an unopened file and click **`MD-TAB`** to open it in a dedicated tab (one tab per file).
   - Create new `.md` files from a template or open raw text in VS Code's native editor.
 - **`MD-tab` & `MD-win` Quick Launchers**: Distinct `MD-tab` (open in Custom Editor tab) and `MD-win` (detach into a floating VS Code/Antigravity window) buttons on editor title bars and right-click context menus.
-- **Outline Scroll-Spy (`Ctrl+Shift+O`)**: Live heading tree with instant search filtering and active-section tracking as you scroll.
+- **Outline Scroll-Spy (`Ctrl+Shift+O`)**: Dedicated heading tree for the active document with instant search filtering, independent smooth scrolling for long documents, and auto-scroll tracking of the active section *(paused while your pointer is inside the Outline)*.
 - **Live Document Minimap (`M`)**: Real-time canvas-rendered block minimap inside the preview pane with search match indicators and clickable/draggable viewport scrubbing.
 
 ### 3. Precision Zoom & Interactive Diagram Viewer
@@ -88,11 +88,11 @@ Icon-equipped topbar dropdown (Globe for **English (`en`)**, country flags for *
 ## Installation
 
 ### Option A: Install from Pre-built `.vsix` (Recommended for Users)
-1. Download `md-studio-x.y.z.vsix` from the repository's **Releases** page.
+1. Download [`md-studio-1.1.1.vsix`](md-studio-1.1.1.vsix) directly from this repository (or from the **Releases** page).
 2. In VS Code, open the **Extensions** view (`Ctrl+Shift+X`), click `...` (Views and More Actions) → **Install from VSIX...**, and select the downloaded `.vsix` file.
    - Or install via CLI:
      ```bash
-     code --install-extension md-studio-1.1.0.vsix
+     code --install-extension md-studio-1.1.1.vsix
      ```
 
 ### Option B: Build from Source (For Developers)
@@ -100,8 +100,8 @@ Icon-equipped topbar dropdown (Globe for **English (`en`)**, country flags for *
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/md-studio-vscode.git
-cd md-studio-vscode
+git clone https://github.com/ptdung91dev/md-studio.git
+cd md-studio
 
 # 2. Install dependencies
 npm install
@@ -184,7 +184,7 @@ All settings are under the `mdStudio.*` namespace (and PDF layout options can al
 ## Project Architecture
 
 ```text
-md-studio-vscode/
+md-studio/
 ├── src/
 │   ├── extension.ts        # Extension activation, commands, standalone & custom editor sessions
 │   ├── studioProvider.ts   # Webview HTML shell, CustomTextEditorProvider, workspace file IPC

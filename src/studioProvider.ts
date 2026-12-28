@@ -1089,10 +1089,6 @@ export class StudioSession {
             </button>
           </div>
         </div>
-        <div class="scan-mode-bar" role="tablist" aria-label="Folder scan mode">
-          <button id="btnScanCurrent" type="button" class="scan-mode-btn" data-scan-mode="current" data-i18n="scanModeCurrent" data-i18n-title="scanModeCurrentTitle">Current folder</button>
-          <button id="btnScanFlat" type="button" class="scan-mode-btn active" data-scan-mode="flat" data-i18n="scanModeFlat" data-i18n-title="scanModeFlatTitle">Flat all</button>
-        </div>
         <div class="panel-search">
           <svg class="ico ico-sm search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="tocSearchInput" type="search" data-i18n-placeholder="searchTocPlaceholder" placeholder="Filter headings..." />

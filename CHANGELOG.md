@@ -4,6 +4,13 @@ All notable changes to **MD Studio** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-28
+
+### Fixed
+- **Right Sidebar (Outline) Cleanup**: Removed the accidentally duplicated folder scan mode bar (`Current folder` / `Flat all`) and its duplicate element IDs (`btnScanCurrent`, `btnScanFlat`) from the Outline panel (`#tocPanel`).
+- **Outline & Local Files Scrolling**: Fixed a Flexbox layout bug where `.toc-item` entries (having `overflow: hidden` without `flex-shrink: 0`) shrank and overlapped instead of enabling vertical scrolling when headings exceeded panel height. Added `min-height: 0`, `overflow-x: hidden`, `overscroll-behavior: contain` on `.toc-list` / `.file-list`, switched `.toc-list` to `display: block`, added `flex-shrink: 0` on `.file-item`, and improved scrollbar thumb contrast on hover.
+- **Outline Scroll Isolation & Auto-Scroll**: Applied `overflow: clip` (with `overflow: hidden` fallback) on `.app-shell`, `.workspace`, `.sidebar`, and `.toc-panel` so programmatic scroll or focus cannot shift panel headers. Scroll-spy now adjusts `#tocList.scrollTop` directly (skipped while the pointer is inside the Outline) and resets when switching or closing files.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

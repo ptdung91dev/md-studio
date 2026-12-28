@@ -945,8 +945,16 @@
     }
   }
 
+  let lastActiveTocId = null;
+  let tocPointerInside = false;
+  elTocList.addEventListener('mouseenter', () => { tocPointerInside = true; });
+  elTocList.addEventListener('mouseleave', () => { tocPointerInside = false; });
+
   function updateScrollSpy() {
-    if (!state.tocItems.length) return;
+    if (!state.tocItems.length) {
+      lastActiveTocId = null;
+      return;
+    }
     const containerTop = elPreviewPane.getBoundingClientRect().top;
     let activeId = state.tocItems[0].id;
     for (const item of state.tocItems) {
@@ -958,9 +966,24 @@
         break;
       }
     }
+    let activeBtn = null;
     elTocList.querySelectorAll('.toc-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.targetId === activeId);
+      const isActive = btn.dataset.targetId === activeId;
+      btn.classList.toggle('active', isActive);
+      if (isActive) activeBtn = btn;
     });
+    if (activeId !== lastActiveTocId) {
+      lastActiveTocId = activeId;
+      if (activeBtn && !tocPointerInside && elTocList.scrollHeight > elTocList.clientHeight) {
+        const listRect = elTocList.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        if (btnRect.top < listRect.top) {
+          elTocList.scrollTop += btnRect.top - listRect.top;
+        } else if (btnRect.bottom > listRect.bottom) {
+          elTocList.scrollTop += btnRect.bottom - listRect.bottom;
+        }
+      }
+    }
   }
 
   function renderFileList() {
@@ -1080,6 +1103,8 @@
       elTextarea.value = '';
       elMdPreview.innerHTML = `<p style="color:var(--text-muted)">${t('emptyPreviewHint')}</p>`;
       state.tocItems = [];
+      lastActiveTocId = null;
+      elTocList.scrollTop = 0;
       state.find.matches = [];
       state.find.activeIndex = -1;
       renderTocList();
@@ -1090,6 +1115,8 @@
       return;
     }
     if (!samePath(prevFsPath, fileObj.fsPath)) {
+      lastActiveTocId = null;
+      elTocList.scrollTop = 0;
       state.find.matches = [];
       state.find.activeIndex = -1;
     }
